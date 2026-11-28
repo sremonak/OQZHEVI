@@ -1,0 +1,11 @@
+.git
+.github
+datasets
+artifacts
+tests
+notebooks
+docs
+__pycache__
+*.pyc
+.pytest_cache
+hf_space/README.md
