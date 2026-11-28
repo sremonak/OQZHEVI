@@ -321,10 +321,11 @@ def _run_train(args: argparse.Namespace) -> int:
     # ---- 6. honest summary -------------------------------------------
     reload_ok = False
     if result["ckpt_path"] and Path(result["ckpt_path"]).is_file():
-        trained = result["model"]
+        trained = result["model"]                      # lives on `device`
         loaded, _, payload = OQZHEVIModel.load_checkpoint(result["ckpt_path"])
+        loaded = loaded.to(device)                     # match trained's device
         trained.eval(); loaded.eval()
-        x = torch.randint(0, model_cfg.vocab_size, (1, 16))
+        x = torch.randint(0, model_cfg.vocab_size, (1, 16), device=device)
         with torch.no_grad():
             a, _ = trained(x)
             b, _ = loaded(x)

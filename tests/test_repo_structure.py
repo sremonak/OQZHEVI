@@ -114,10 +114,21 @@ def test_no_secret_files_committed() -> None:
     assert offenders == [], f"Secret-looking files must never be committed: {offenders}"
 
 
-def test_readme_states_untrained_status() -> None:
-    """README must honestly say no model has been trained yet."""
+def test_readme_states_measured_training_status() -> None:
+    """README must report the REAL training outcome with measured numbers
+    (owner's free Colab T4 run, 2026-11-28) and must still claim no
+    benchmarks — evaluation is Phase 7."""
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    assert "no model has been trained" in readme.lower()
+    low = readme.lower()
+    # completed schedule + measured metrics (from the real JSONL log)
+    assert "5000/5000" in readme
+    assert "3.5120" in readme          # final train loss
+    assert "4.2269" in readme          # eval loss @5000
+    assert "3039.62" in readme         # measured elapsed seconds
+    # the old "not trained" status must be gone now that it IS trained
+    assert "no model has been trained" not in low
+    # honesty preserved: no benchmark claims
+    assert "none — nothing has been measured" in low
 
 
 def test_no_notebook_checkpoint_leftovers() -> None:
