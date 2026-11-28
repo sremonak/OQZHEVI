@@ -81,13 +81,10 @@ def test_evaluate_reports_not_implemented() -> None:
     assert "not implemented" in proc.stderr
 
 
-def test_prepare_dataset_reports_not_implemented() -> None:
-    proc = _run("prepare_dataset.py")
-    assert proc.returncode == 1
-    assert "not implemented" in proc.stderr
-
-
-def test_train_tokenizer_reports_not_implemented() -> None:
-    proc = _run("train_tokenizer.py")
-    assert proc.returncode == 1
-    assert "not implemented" in proc.stderr
+def test_scripts_support_help() -> None:
+    """Every CLI must expose a working --help (argparse wiring intact)."""
+    for script in ("prepare_dataset.py", "train_tokenizer.py", "train.py",
+                   "evaluate.py", "generate.py"):
+        proc = _run(script, "--help")
+        assert proc.returncode == 0, f"{script} --help failed: {proc.stderr}"
+        assert "usage" in proc.stdout.lower()

@@ -1,0 +1,27 @@
+{
+  "algorithm": "bpe_bytelevel",
+  "special_tokens": [
+    "<eos>"
+  ],
+  "vocab_size_requested": 8192,
+  "vocab_size_actual": 8192,
+  "min_frequency": 2,
+  "corpus_path": "datasets/processed/train.txt",
+  "corpus_bytes": 10833431,
+  "corpus_chars": 10554906,
+  "tokens_train_split": 3047957,
+  "tokens_per_char_train_split": 0.2888,
+  "roundtrip_lossless": true,
+  "roundtrip_per_split": {
+    "train": true,
+    "val": true,
+    "test": true
+  },
+  "initial_alphabet_bytes": 256,
+  "train_seconds": 2.43,
+  "trained_utc": "2026-11-28T03:45:12Z",
+  "tokens_val_split": 138610,
+  "tokens_test_split": 247021,
+  "tokenizer_path": "config/tokenizer.json",
+  "tokenizer_sha256": "9288bf259797f90f9dc51298675c4b12464fa84d15b6b48499fed286d80993e4"
+}

@@ -1,26 +1,185 @@
 {
   "schema_version": "1.0",
   "project": "OQZHEVI AI",
-  "description": "Registry of every dataset source used to train the OQZHEVI tokenizer and model. Raw data is NOT stored in Git; this file records provenance, license, version, and preprocessing.",
+  "description": "Registry of every dataset source used to train the OQZHEVI tokenizer and model. Raw data is NOT stored in Git; this file records provenance, license, version, and preprocessing. Downloads use only github.com / api.github.com / codeload.github.com.",
   "last_updated": "2026-11-28",
-  "status": "no_sources_registered_yet",
-  "status_note": "Phase 1 complete; dataset acquisition happens in Phase 3. Any entry added here must include license and source URL or the training pipeline must refuse the data.",
-  "sources": [],
+  "status": "prepared",
+  "status_note": "Phase 3: four sources registered with pinned commit SHAs and licenses. scripts/prepare_dataset.py downloads, cleans, splits, and fills measured statistics.",
+  "sources": [
+    {
+      "id": "nltk_gutenberg",
+      "type": "github_file",
+      "repo": "nltk/nltk_data",
+      "ref": "gh-pages",
+      "resolved_sha": "550b6625bcef1f2abff2ff770a5a0d272c9c6b2a",
+      "paths": [
+        "packages/corpora/gutenberg.zip"
+      ],
+      "format": "zip_text",
+      "strip_gutenberg_boilerplate": true,
+      "license": "Project Gutenberg eBook license (texts are public domain in the USA)",
+      "license_reference": "https://www.gutenberg.org/policy/license.html; per-corpus licensing documented in nltk_data DATASET-LICENSES.md",
+      "languages": [
+        "en"
+      ],
+      "description": "18 classic English books via the NLTK data repository (Alice, Moby Dick, Paradise Lost, Sense & Sensibility, ...), Project Gutenberg provenance.",
+      "archive_sha256": "2d3c3ab548c653944310f37f536443ec85d0a0ad855fcae217a0c9efdce2d611",
+      "inner_paths": [
+        "*.txt"
+      ],
+      "extracted_files": 18,
+      "decoded_with_cp1252_fallback": 2
+    },
+    {
+      "id": "cltk_bengali_wikisource",
+      "type": "github_tarball",
+      "repo": "cltk/bengali_text_wikisource",
+      "ref": "master",
+      "resolved_sha": "634f617a1dc0e7541d54a01822edbed35cf48329",
+      "paths": [
+        "*.txt"
+      ],
+      "format": "text",
+      "license": "CC-BY-SA-3.0",
+      "license_reference": "repo LICENSE.md + README.md (CLTK Bengali Corpus, texts extracted from bn.wikisource)",
+      "languages": [
+        "bn"
+      ],
+      "description": "Three classic Bengali texts from Bengali Wikisource: গীতাঞ্জলি (Rabindranath Tagore), শকুন্তলা (Abanindranath Tagore), পাণ্ডব গীতা.",
+      "archive_sha256": "3b52027d9e51ff16346eec8eb25c9de6ab9f769cb63697ee3630d1dd76ce48c7",
+      "extracted_files": 28
+    },
+    {
+      "id": "kapalkundala_pd",
+      "type": "github_tarball",
+      "repo": "Rifat770-coder/BoiRAG",
+      "ref": "main",
+      "resolved_sha": "3b8e97b88eaf3d4f779a82dd6e0b6b9d82d2065c",
+      "paths": [
+        "data/chapters.json"
+      ],
+      "format": "json_array",
+      "text_field": "text",
+      "license": "Public Domain (author Bankim Chandra Chattopadhyay, d. 1894; text published 1870; sourced from bn.wikisource)",
+      "license_reference": "https://bn.wikisource.org/wiki/কপালকুণ্ডলা_(বঙ্কিমচন্দ্র_চট্টোপাধ্যায়,_১৮৭০)",
+      "languages": [
+        "bn"
+      ],
+      "description": "কপালকুণ্ডলা — full Bengali novel, 32 chapters, transcription from Bengali Wikisource (data/chapters.json in the BoiRAG repository).",
+      "archive_sha256": "fc9c0ba5738f914422c93ae936d3c55390c50961ec725a69ed7cfec771d5cf21",
+      "extracted_files": 1
+    },
+    {
+      "id": "udhr_bengali",
+      "type": "github_tarball",
+      "repo": "jgm/doclayout",
+      "ref": "master",
+      "resolved_sha": "6349330346e14d94525f19e00defcbe1604d858d",
+      "paths": [
+        "udhr/txt/bng.txt"
+      ],
+      "format": "text",
+      "license": "Public Domain (United Nations Declaration asserts no copyright)",
+      "license_reference": "https://www.unicode.org/cldropy.html (UDHR corpus, UN no-copyright assertion)",
+      "languages": [
+        "bn"
+      ],
+      "description": "Universal Declaration of Human Rights in Bengali — tiny PD anchor text.",
+      "archive_sha256": "56367a204aef40caed3e9e4426a85a18c45693469eeb6884d6ca44f534320c32",
+      "extracted_files": 1
+    }
+  ],
   "splits": {
-    "train": null,
-    "validation": null,
-    "test": null,
-    "split_method": "by_document_no_leakage",
-    "notes": "Split sizes will be filled with real counts after scripts/prepare_dataset.py runs (Phase 3)."
+    "train": "datasets/processed/train.txt",
+    "validation": "datasets/processed/val.txt",
+    "test": "datasets/processed/test.txt",
+    "split_method": "by_document_sha1_bucket_no_leakage",
+    "documents": {
+      "train": 70,
+      "validation": 4,
+      "test": 5
+    }
   },
   "statistics": {
-    "documents_total": null,
-    "bytes_total": null,
-    "tokens_total": null,
-    "bengali_ratio": null,
-    "english_ratio": null,
-    "notes": "null = not yet measured. Never fill these without actual measurement."
+    "documents_total": 79,
+    "bytes_total": 12214301,
+    "tokens_total": 3433588,
+    "bengali_ratio": 0.0161,
+    "english_ratio": 0.9839,
+    "language_documents": {
+      "en": 18,
+      "bn": 61
+    },
+    "rejected": {
+      "duplicates": 0
+    },
+    "pii_replacements": 21,
+    "per_split": {
+      "train": {
+        "documents": 70,
+        "bytes": 10833431,
+        "bengali_chars": 135424,
+        "latin_chars": 7888843
+      },
+      "validation": {
+        "documents": 4,
+        "bytes": 478597,
+        "bengali_chars": 6424,
+        "latin_chars": 354084
+      },
+      "test": {
+        "documents": 5,
+        "bytes": 902273,
+        "bengali_chars": 4651,
+        "latin_chars": 684423
+      }
+    },
+    "notes": "null = not yet measured. Written only by scripts/prepare_dataset.py and scripts/train_tokenizer.py from actual counts.",
+    "measured_by": "scripts/prepare_dataset.py"
   },
-  "preprocessing_log": [],
-  "review_sample": null
+  "tokenizer": {
+    "path": "config/tokenizer.json",
+    "vocab_size": 8192,
+    "algorithm": "bpe_bytelevel",
+    "trained_utc": "2026-11-28T03:45:12Z",
+    "corpus_tokens": 3433588,
+    "lossless_roundtrip": true
+  },
+  "considered_and_rejected": [
+    {
+      "id": "bnlp_resources",
+      "reason": "CC-BY-NC-SA 4.0 (non-commercial) plus newspaper-derived text; not compatible with this project's licensing policy"
+    },
+    {
+      "id": "nctb_textbooks_ocr",
+      "reason": "no license declared by the repository; textbook copyright not clearly reusable"
+    },
+    {
+      "id": "bengali_dictionary_wordlists",
+      "reason": "GPL-3.0 word lists are not prose; word-salad data would harm language-model training quality"
+    },
+    {
+      "id": "hate_speech_and_news_datasets",
+      "reason": "sensitive/derogatory content and copyrighted news text — unsuitable as training corpus"
+    }
+  ],
+  "preprocessing_log": [
+    {
+      "date": "2026-11-28",
+      "steps": [
+        "utf-8 decode (corrupt files dropped)",
+        "NFC normalize, control-char removal, newline cleanup",
+        "PII scrub (emails/URLs/phone-like digit runs -> placeholders)",
+        "plausibility filter (too short/long, symbol soup, replacement chars)",
+        "global sha1 dedup before splitting (leakage prevention)",
+        "sha1-bucket split 90/5/5 by document",
+        "Project Gutenberg boilerplate stripped when markers present"
+      ],
+      "rejected_counts": {
+        "duplicates": 0
+      },
+      "pii_replacements": 21
+    }
+  ],
+  "review_sample": "datasets/review_sample.md"
 }
