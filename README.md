@@ -10,6 +10,8 @@ OQZHEVI AI is an independent, open-source AI research project. The goal is to bu
 
 ## ⚠️ Honest project status
 
+Full details: **[`docs/LIMITATIONS.md`](docs/LIMITATIONS.md)** (what this model is and is not) · **[`docs/ARTIFACTS_POLICY.md`](docs/ARTIFACTS_POLICY.md)** (where weights/logs/numbers live)
+
 | Item | Status (2026-11-28) |
 |---|---|
 | Repository, documentation, configuration files (Phase 1) | ✅ Complete |
@@ -24,7 +26,8 @@ OQZHEVI AI is an independent, open-source AI research project. The goal is to bu
 | **Partial CPU verification run (Phase 6 dev)** | ✅ 700/5000 steps executed here on the real corpus: loss 9.0575 → 5.0507, 3 runs proving auto-resume (300→650→700), reload-verified, gitignored |
 | **Inference (Phase 8)** | ✅ Complete — `scripts/generate.py`: one-shot `--prompt` + `--interactive` CLI chat, `--status` probe, seeded sampling; metadata header (step, data_label, model_status) printed before any output; **no checkpoint → `MODEL NOT TRAINED YET`, no third-party fallback ever**; notebook 05 gains a Phase-8 chat cell for the Drive checkpoint |
 | **Web app (Phase 9)** | ✅ Complete — `app/main.py` FastAPI chat: responsive Bengali/English phone UI, history + per-turn seeds, loading/error states, permanent disclaimer + per-message `model_status`; honest HTTP 503 with `MODEL NOT TRAINED YET` (no third-party fallback); free deploy guide in `docs/DEPLOY_BN.md` |
-| **Benchmark results** | ❌ **None — nothing has been measured** (Phase 7 will evaluate the trained checkpoint; the eval loss above is a training metric, not a benchmark) |
+| **Documentation & release (Phase 10)** | ✅ Complete — `docs/LIMITATIONS.md` (honest limitations report: 12 explicit limits + sourced facts), `docs/ARTIFACTS_POLICY.md` (git/Drive/release split, no weight binaries in releases), roadmap closed 10/10, tagged release **v1.0.0** with honest notes |
+| **Benchmark results** | ❌ **None — and none will ever be run (by design).** The evaluation row above is held-out loss on **our own corpus** (sample sizes stated, `model_status` attached) — a training metric, **not a benchmark**, no external model or dataset compared. See `docs/LIMITATIONS.md` |
 
 This project will **never** claim that training completed, or state benchmark numbers or dataset sizes, unless real training logs and saved checkpoints prove it.
 
