@@ -57,7 +57,7 @@ PR merges; recorded in the PR report.)
 ## Tests
 
 Docs-only phase — structure tests extended with the three new paths.
-**Suite: 240 passed** (CI re-verifies).
+**Suite: 241 passed** (CI re-verifies).
 
 ## What remains after this phase
 
