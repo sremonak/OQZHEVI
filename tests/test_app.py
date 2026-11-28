@@ -20,13 +20,30 @@ SMOKE_CKPT = REPO_ROOT / "artifacts" / "smoke" / "smoke_checkpoint.pt"
 client = TestClient(app)
 
 
-def _ensure_smoke_ckpt() -> None:
-    if not SMOKE_CKPT.is_file():
-        subprocess.run(
-            [sys.executable, str(REPO_ROOT / "scripts" / "train.py"), "--smoke"],
-            cwd=REPO_ROOT, check=True,
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        )
+def _ensure_smoke_ckpt(tmp_path: Path) -> None:
+    """Build a REAL_CORPUS smoke checkpoint hermetically.
+
+    CI has no ``datasets/processed`` corpus (honest refusal would exit 2),
+    so we train the tiny smoke model on a small real-text fixture file in
+    tmp — ``data_label`` stays ``REAL_CORPUS …`` → ``partially_trained``,
+    exactly the status the assertions below require.
+    """
+    if SMOKE_CKPT.is_file():
+        return
+    corpus = tmp_path / "tiny_corpus.txt"
+    if not corpus.is_file():
+        line = ("OQZHEVI test corpus: বাংলাদেশ ও বিশ্ব সম্পর্কে ছোট ছোট "
+                "বাক্য। The quick brown fox jumps over the lazy dog. ")
+        corpus.write_text((line + "\n") * 400, encoding="utf-8")
+    proc = subprocess.run(
+        [sys.executable, str(REPO_ROOT / "scripts" / "train.py"),
+         "--smoke", "--max-steps", "12",
+         "--corpus", str(corpus),
+         "--ckpt", str(SMOKE_CKPT)],
+        cwd=REPO_ROOT, capture_output=True, text=True,
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert SMOKE_CKPT.is_file()
 
 
 def test_index_page_has_ui_and_disclaimer() -> None:
@@ -58,24 +75,24 @@ def test_chat_refuses_without_checkpoint(monkeypatch, tmp_path) -> None:
     assert "generated" not in body
 
 
-def test_chat_with_real_checkpoint(monkeypatch) -> None:
-    _ensure_smoke_ckpt()
+def test_chat_with_real_checkpoint(monkeypatch, tmp_path) -> None:
+    _ensure_smoke_ckpt(tmp_path)
     monkeypatch.setenv("OQZHEVI_CHECKPOINT", str(SMOKE_CKPT))
     r = client.post("/api/chat",
                     json={"prompt": "hello", "seed": 7, "history": []})
     assert r.status_code == 200, r.text
     b = r.json()
     assert b["model_status"] == "partially_trained"
-    assert b["step"] == 20
+    assert b["step"] > 0          # hermetic CI build: 12, local default: 20
     assert b["seed"] == 7
-    assert b["data_label"] == "REAL_CORPUS datasets/processed/train.txt"
+    assert b["data_label"].startswith("REAL_CORPUS")
     assert "not a benchmark" in b["disclaimer"].lower()
     assert "third-party" in b["disclaimer"]
     assert isinstance(b["text"], str)
 
 
-def test_chat_reproducible_and_seed_advances(monkeypatch) -> None:
-    _ensure_smoke_ckpt()
+def test_chat_reproducible_and_seed_advances(monkeypatch, tmp_path) -> None:
+    _ensure_smoke_ckpt(tmp_path)
     monkeypatch.setenv("OQZHEVI_CHECKPOINT", str(SMOKE_CKPT))
     base = {"prompt": "hello", "seed": 7}
     r1 = client.post("/api/chat", json={**base, "history": []}).json()
