@@ -108,6 +108,37 @@ def test_chat_reproducible_and_seed_advances(monkeypatch, tmp_path) -> None:
     assert r3["model_status"] == "partially_trained"
 
 
+def test_engine_reloads_when_checkpoint_file_changes(monkeypatch,
+                                                     tmp_path) -> None:
+    """Cache key = (path, mtime, size): a replaced checkpoint on disk
+    must be reloaded so chat metadata always matches /api/status."""
+    import os
+
+    import app.main as m
+
+    _ensure_smoke_ckpt(tmp_path)
+    monkeypatch.setenv("OQZHEVI_CHECKPOINT", str(SMOKE_CKPT))
+    calls = {"n": 0}
+    real = m.load_for_inference
+
+    def spy(*a, **k):
+        calls["n"] += 1
+        return real(*a, **k)
+
+    monkeypatch.setattr(m, "load_for_inference", spy)
+    monkeypatch.setattr(m, "_engine", None)
+    monkeypatch.setattr(m, "_engine_key", None)
+
+    body = {"prompt": "hi", "seed": 1, "history": []}
+    assert client.post("/api/chat", json=body).status_code == 200
+    assert calls["n"] == 1
+    assert client.post("/api/chat", json=body).status_code == 200
+    assert calls["n"] == 1                 # unchanged file → cache hit
+    os.utime(SMOKE_CKPT)                   # file updated on disk
+    assert client.post("/api/chat", json=body).status_code == 200
+    assert calls["n"] == 2                 # reload → metadata matches file
+
+
 def test_chat_rejects_empty_prompt(monkeypatch) -> None:
     monkeypatch.setenv("OQZHEVI_CHECKPOINT", str(SMOKE_CKPT))
     r = client.post("/api/chat", json={"prompt": ""})
