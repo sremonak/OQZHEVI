@@ -41,6 +41,9 @@ REQUIRED_PATHS = [
     "docs/phases/phase_7.md",
     "docs/phases/phase_8.md",
     "docs/phases/phase_9.md",
+    "docs/phases/phase_10.md",
+    "docs/LIMITATIONS.md",
+    "docs/ARTIFACTS_POLICY.md",
     "app/main.py",
     "tests/test_app.py",
     "notebooks/README.md",
@@ -126,7 +129,7 @@ def test_no_secret_files_committed() -> None:
 def test_readme_states_measured_training_status() -> None:
     """README must report the REAL training outcome with measured numbers
     (owner's free Colab T4 run, 2026-11-28) and must still claim no
-    benchmarks — evaluation is Phase 7."""
+    benchmarks — metrics are held-out loss on our own corpus only."""
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
     low = readme.lower()
     # completed schedule + measured metrics (from the real JSONL log)
@@ -136,8 +139,9 @@ def test_readme_states_measured_training_status() -> None:
     assert "3039.62" in readme         # measured elapsed seconds
     # the old "not trained" status must be gone now that it IS trained
     assert "no model has been trained" not in low
-    # honesty preserved: no benchmark claims
-    assert "none — nothing has been measured" in low
+    # honesty preserved: no benchmark claims, ever (by design)
+    assert "none — and none will ever be run" in low
+    assert "not a benchmark" in low
 
 
 def test_no_notebook_checkpoint_leftovers() -> None:
