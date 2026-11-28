@@ -16,9 +16,9 @@ OQZHEVI AI is an independent, open-source AI research project. The goal is to bu
 | Transformer architecture + unit tests (Phase 2) | ✅ Complete — architecture exists and is unit-tested, but the weights are **randomly initialized and untrained** |
 | Tokenizer & dataset pipeline (Phase 3) | ✅ Complete — 4 licensed sources (pinned SHAs), 79 docs / 12,214,301 bytes / 3,433,588 tokens measured; leak-free splits; byte-level BPE vocab 8192 (lossless) — **still no model training** |
 | Colab & Kaggle notebooks (Phase 4) | ✅ Complete — 5 platform-adaptive notebooks + Bengali run instructions (`notebooks/README.md`); **no cloud session has been run yet** |
-| CPU smoke training (Phase 5) | ⏳ Not started |
+| CPU smoke training (Phase 5) | ✅ Complete — real-corpus CPU smoke ran here: 20 steps, loss **9.0584 → 6.6850**, eval 7.0024, checkpoint reload verified (log+ckpt gitignored). A pipeline proof — **not training** |
 | **Model training** | ❌ **Not started — no model has been trained** |
-| **Checkpoints / training logs** | ❌ **None exist** |
+| **Checkpoints / training logs** | ❌ **None exist for real training** (only gitignored 20-step smoke artifacts, labeled as such) |
 | **Benchmark results** | ❌ **None — nothing has been measured** |
 
 This project will **never** claim that training completed, or state benchmark numbers or dataset sizes, unless real training logs and saved checkpoints prove it.

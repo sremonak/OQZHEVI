@@ -9,7 +9,7 @@ Status legend: ✅ done · ⏳ not started · ⛔ blocked (needs owner action)
 | **2** | Transformer architecture & unit tests | `transformer.py`, `attention.py`, `embeddings.py`, forward-pass & causality tests, parameter-count test | ✅ Done (2026-11-28) |
 | **3** | Tokenizer & dataset pipeline | BPE tokenizer trained on own corpus; licensed Bengali+English data; manifest with real sizes; leak-free splits | ✅ Done (2026-11-28) |
 | **4** | Colab & Kaggle notebooks | 5 notebooks (env check → dataset → tokenizer → train → evaluate) runnable from an Android browser | ✅ Done (2026-11-28) |
-| **5** | CPU smoke tests | Few-step training run on CPU proving finite decreasing loss; checkpoint save/load test | ⏳ |
+| **5** | CPU smoke tests | Few-step training run on CPU proving finite decreasing loss; checkpoint save/load test | ✅ Done (2026-11-28) |
 | **6** | First real GPU training attempt | Hardware detection, memory estimate, mixed precision when safe, frequent checkpoints to Drive/Kaggle, resume after disconnect | ⏳ |
 | **7** | Checkpoint validation & evaluation | Bengali/English loss, generation samples, repetition checks, train-vs-val curves, reproducibility run | ⏳ |
 | **8** | Inference API | CLI chat + optional FastAPI, metadata/versioning, "not trained yet" status when no checkpoint | ⏳ |
