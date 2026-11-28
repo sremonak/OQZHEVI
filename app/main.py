@@ -18,6 +18,7 @@ Run locally:  OQZHEVI_CHECKPOINT=artifacts/smoke/smoke_checkpoint.pt \\
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI
@@ -48,19 +49,35 @@ def _checkpoint_path() -> str:
 
 
 _engine = None
-_engine_path: str | None = None
+_engine_key: tuple | None = None
+
+
+def _file_key(path: str) -> tuple:
+    """(path, mtime_ns, size) — changes when the checkpoint file on disk
+    changes, so cached metadata can never disagree with /api/status."""
+    try:
+        st = Path(path).stat()
+        return (path, st.st_mtime_ns, st.st_size)
+    except OSError:
+        return (path, 0, 0)
 
 
 def _get_engine():
-    """Cached engine loader — returns (engine | None, status dict)."""
-    global _engine, _engine_path
+    """Cached engine loader — returns (engine | None, status dict).
+
+    The cache key includes the file's mtime/size: if the checkpoint on
+    disk is replaced (e.g. a new training run), the next request reloads
+    instead of serving stale weights with mismatched metadata.
+    """
+    global _engine, _engine_key
     st = inference_status(_checkpoint_path())
     if not st["available"]:
         return None, st
-    if _engine is None or _engine_path != st["checkpoint"]:
+    key = _file_key(st["checkpoint"])
+    if _engine is None or _engine_key != key:
         # qa framing matches the Phase-8 CLI default (--template qa)
         _engine = load_for_inference(st["checkpoint"], prompt_style="qa")
-        _engine_path = st["checkpoint"]
+        _engine_key = key
     return _engine, st
 
 
