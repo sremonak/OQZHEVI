@@ -22,6 +22,7 @@ OQZHEVI AI is an independent, open-source AI research project. The goal is to bu
 | **Evaluation of the trained model** | ✅ **Measured on owner's free Colab T4 (2026-11-28), `model_status=trained_to_schedule_completion`: held-out **test loss 4.1829 / perplexity 65.56** (random baseline was ln 8192 ≈ 9.01); per-language **bn: loss 2.4942 / ppl 12.11** (only 4,096 tokens — indicative, tiny sample), **en: loss 4.5307 / ppl 92.82** (237,824 tokens). Report: `eval_report.json` on the owner's Drive. These are metrics on OUR corpus — **not a benchmark**, no external model compared |
 | **Checkpoints / training logs** | ✅ Full run lives on the owner's Google Drive (`oqzhevi_checkpoints/train_log.jsonl` + `checkpoint_latest.pt` + `checkpoint_step{4000,4500,5000}.pt`, 63.8 MB each, `REAL_CORPUS` provenance) — **kept out of git by policy**. Local dev machine additionally holds gitignored partial-run artifacts (700 steps) and smoke artifacts |
 | **Partial CPU verification run (Phase 6 dev)** | ✅ 700/5000 steps executed here on the real corpus: loss 9.0575 → 5.0507, 3 runs proving auto-resume (300→650→700), reload-verified, gitignored |
+| **Inference (Phase 8)** | ✅ Complete — `scripts/generate.py`: one-shot `--prompt` + `--interactive` CLI chat, `--status` probe, seeded sampling; metadata header (step, data_label, model_status) printed before any output; **no checkpoint → `MODEL NOT TRAINED YET`, no third-party fallback ever**; notebook 05 gains a Phase-8 chat cell for the Drive checkpoint |
 | **Benchmark results** | ❌ **None — nothing has been measured** (Phase 7 will evaluate the trained checkpoint; the eval loss above is a training metric, not a benchmark) |
 
 This project will **never** claim that training completed, or state benchmark numbers or dataset sizes, unless real training logs and saved checkpoints prove it.
@@ -84,6 +85,7 @@ cd OQZHEVI
 pip install -r requirements.txt      # minimal install (pytest); PyTorch is needed only for model work
 python scripts/train.py --check-config   # validate configs without training
 python scripts/train.py --smoke --fixture  # CPU pipeline proof (Phase 5)
+python scripts/generate.py --prompt "…" --checkpoint DIR  # chat (Phase 8; honest if no ckpt)
 python scripts/train.py --train --allow-cpu  # FULL run — refuses without --train;
                                              # refuses without --allow-cpu when no GPU
 pytest tests/ -v                      # run the CPU test suite
