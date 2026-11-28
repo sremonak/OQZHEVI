@@ -56,64 +56,73 @@ print("server: http://localhost:8000 (Colab-এও দেখা যায়)")
 
 ---
 
-## পথ B — স্থায়ী লিংক (ফ্রি Hugging Face Space, একবার signup)
+## পথ B — মডেলটা Hugging Face-এ রাখা (ফ্রি Model repo) + চ্যাট Colab-এ
 
-> Space-র ফাইলগুলো রিপোতে আছে: `hf_space/` (README-কার্ড + ব্যানার
-> ছবি + Dockerfile)। বিল্ডে প্রথমবার ~৫–৮ মিনিট লাগে (ফ্রি CPU)।
+> ⚠️ **সৎ সংশোধনী (2026-11-28):** HF-এর নতুন নিয়ম অনুযায়ী **Docker/Gradio
+> Space চালাতে PRO (পেইড) লাগে** — API দিল `402 Payment Required`।
+> আমাদের নীতি: **কোনো পেইড রিসোর্স নেই** → Space ব্যবহার করব না।
+> `hf_space/` কিট রাখা আছে (ভবিষ্যতে PRO থাকলে এক সেলেই চালু হবে)।
 
-### ধাপ ১ — একবার: অ্যাকাউন্ট + টোকেন (২ মিনিট)
-১. <https://huggingface.co> → ফ্রি সাইনআপ (নাম মনে রাখুন —
-   username লাগবে)।
-২. <https://huggingface.co/settings/tokens> → **New token** →
-   নাম যেকোনো → পারমিশন **Write** → **Create** → টোকেন কপি করুন
-   (শুধু একবার; কারো দেবেন না)।
+### যা ফ্রি পাওয়া যায় (দুটো অংশ)
 
-### ধাপ ২ — এক সেল: Space তৈরি + সব আপলোড (Colab)
+**অংশ ১ — মডেল ফাইল HF-এ (স্থায়ী, সম্পূর্ণ ফ্রি):**
+HF-এর **Model repo** তৈরি ফ্রি। নিচের এক-সেলে আপনার ৫০০০-ধাপের
+ওয়েট + সৎ কার্ড যাবে → লিংক থাকবে `huggingface.co/<username>/oqzhevi-5000`।
 
-ফোনে Colab খুলে **একটাই সেলে** পেস্ট করে ▶ (Drive mount সেল আগে
-চালানো থাকলে ভালো; না থাকলে এই সেলেই মাউন্ট হয়ে যায়):
+**অংশ ২ — চ্যাট (স্থায়ী নয়, কিন্তু ফ্রি):** ওয়েব-চ্যাট চালাতে হলে
+**পথ A** (Colab + ফ্রি টানেল) — runtime চলার পর্যন্ত। স্থায়ী চ্যাট-হোস্ট
+কোনো ফ্রি পথ নেই (সবটাই এখন পেইড/প্রো) — সেটাই সৎ অবস্থা।
+
+### অংশ ১-এর এক সেল (Colab, ফোনেও চলে)
 
 ```python
-# এক সেলে HF Space: তৈরি + কোড/ব্যানার আপলোড + Drive থেকে ওয়েট
+# ফ্রি: আপনার ৫০০০-ধাপের মডেল Hugging Face Model repo-তে
 import os, subprocess, sys
+if not os.path.isdir("/content/OQZHEVI"):
+    subprocess.run(["git", "clone", "--depth", "1",
+                    "https://github.com/sremonak/OQZHEVI.git",
+                    "/content/OQZHEVI"], check=True)
+os.chdir("/content/OQZHEVI")
 subprocess.run([sys.executable, "-m", "pip", "install", "-q",
                 "huggingface_hub"], check=True)
+from google.colab import drive
+drive.mount("/content/drive")
 from huggingface_hub import HfApi, login
 
-TOKEN = input("HF টোকেন পেস্ট করুন (ধাপ ১-এর): ").strip()
-login(TOKEN)
-USERNAME = input("HF username লিখুন: ").strip()
-REPO = f"{USERNAME}/oqzhevi-chat"
-
+login(input("🔑 HF write-token পেস্ট করুন: ").strip())
+USERNAME = input("👤 HF username লিখুন: ").strip()
+REPO = f"{USERNAME}/oqzhevi-5000"
 api = HfApi()
-api.create_repo(REPO, repo_type="space", space_sdk="docker",
-                exist_ok=True)
+api.create_repo(REPO, repo_type="model", exist_ok=True)
 
-# ১) Space-এর ফাইল (hf_space/* কোডের রুটে)
-os.chdir("/content/OQZHEVI")     # আগের সেলে clone করা থাকলে
-for src, dst in [("hf_space/README.md", "README.md"),
-                 ("hf_space/Dockerfile", "Dockerfile"),
-                 ("hf_space/.dockerignore", ".dockerignore"),
-                 ("hf_space/banner.png", "banner.png")]:
-    api.upload_file(path_or_fileobj=src, path_in_repo=dst,
-                    repo_id=REPO, repo_type="space")
-    print("uploaded:", dst)
-
-# ২) আপনার প্রশিক্ষিত ওয়েট Drive থেকে সরাসরি (≈২১ MB)
+# ওয়েট (≈৬৪ MB) — Drive থেকে সরাসরি
 ckpt = "/content/drive/MyDrive/oqzhevi_checkpoints/checkpoint_latest.pt"
-assert os.path.isfile(ckpt), "Drive mount সেল চালান"
+assert os.path.isfile(ckpt), "❌ checkpoint নেই — Drive mount দেখুন"
 api.upload_file(path_or_fileobj=ckpt, path_in_repo="checkpoint_latest.pt",
-                repo_id=REPO, repo_type="space")
-print("uploaded: checkpoint_latest.pt (step 5000)")
+                repo_id=REPO, repo_type="model")
+print("⬆️ checkpoint_latest.pt (step 5000)")
 
-print("✅ Space তৈরি! বিল্ড ~৫–৮ মিনিট লাগবে, তারপর ফোনে খুলুন:")
-print("📱", f"https://{REPO.replace('/', '-')}.hf.space")
+# সৎ মডেল-কার্ড
+card = """---
+license: mit
+tags: [oqzhevi, bengali, experimental]
+---
+# OQZHEVI 5000-step checkpoint
+Own-corpus experimental LM, 5,310,720 params.
+model_status=trained_to_schedule_completion (step 5000).
+Held-out: test loss 4.1829 / ppl 65.56; bn 12.11 (4096 tokens,
+indicative); en 92.82 (237,824 tokens). NOT a benchmark.
+No third-party model involved; output can be incoherent.
+Docs: github.com/sremonak/OQZHEVI (docs/LIMITATIONS.md).
+"""
+api.upload_file(path_or_fileobj=card.encode(), path_in_repo="README.md",
+                repo_id=REPO, repo_type="model")
+print("✅ শেষ! স্থায়ী লিংক (ফ্রি):")
+print("📦 https://huggingface.co/" + REPO)
 ```
 
-**প্রথম বার** Space পাতায় (লিংক খুলে) **Building… → Running** হতে
-দেখুন; হয়ে গেলে চ্যাট চালু — স্থায়ী, ফোনে সরাসরি খোলে। ওয়েট
-আপলোড না করলেও Space চলবে — শুধু `MODEL NOT TRAINED YET` দেখাবে
-(সেটাই সৎ আচরণ)।
+**চ্যাট দরকার হলে:** উপরের **পথ A**-র এক-সেলটি চালান →
+`https://….trycloudflare.com` লিংক পাবেন (Colab চলার পর্যন্ত)।
 
 ---
 
