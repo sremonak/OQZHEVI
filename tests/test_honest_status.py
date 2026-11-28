@@ -6,6 +6,7 @@ the honest status of scripts and package metadata.
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -31,13 +32,16 @@ def test_package_version_exists() -> None:
 
 
 def test_transformer_exists_but_nothing_is_trained() -> None:
-    """Phase 2+ ships the architecture; Phase 5 adds labeled SMOKE artifacts.
+    """Phase 2+ ships the architecture; Phases 5/6 add SMOKE and PARTIAL-RUN
+    artifacts.
 
-    Still forbidden until a real training run: anything in the full-training
-    checkpoint dir (artifacts/checkpoints/) or full-training log path
-    (artifacts/logs/train_log.jsonl). Smoke artifacts under artifacts/smoke/
-    are pipeline proofs (few CPU steps), not trained models.
+    Policy (Phase 6): full-run artifacts MAY exist locally (gitignored) but
+    only with honest provenance — REAL_CORPUS data label, losses finite,
+    within the declared schedule, run_end present. Synthetic-fixture data
+    is allowed only under artifacts/smoke/. Git must never contain them.
     """
+    import math
+
     import torch
 
     from oqzhevi.model.config import ModelConfig
@@ -54,24 +58,58 @@ def test_transformer_exists_but_nothing_is_trained() -> None:
     b = next(model_b.parameters())
     assert not torch.equal(a, b)
 
-    # 1) Full-training artifacts must not exist anywhere yet.
-    full_ckpt_dir = REPO_ROOT / "artifacts" / "checkpoints"
-    full_log = REPO_ROOT / "artifacts" / "logs" / "train_log.jsonl"
-    assert not full_ckpt_dir.exists() or not any(full_ckpt_dir.rglob("*.pt")), (
-        "full-training checkpoints exist but Phase 6 training is not declared"
-    )
-    assert not full_log.exists(), "full-training log exists but is not declared"
+    # 1) Git must never contain training artifacts.
+    tracked = subprocess.run(
+        ["git", "ls-files", "artifacts/checkpoints", "artifacts/logs",
+         "artifacts/smoke"],
+        capture_output=True, text=True, cwd=REPO_ROOT,
+    ).stdout.strip()
+    assert tracked == "", f"training artifacts tracked by git: {tracked}"
 
-    # 2) Any stray model files must be inside the smoke area (or be smoke-labeled).
+    # 2) Any model files on disk must be provenance-checked:
+    #    smoke-labeled paths OR full-run paths carrying REAL_CORPUS metadata.
+    schedule_max = int(json.loads(
+        (REPO_ROOT / "config" / "training_config.json").read_text()
+    )["schedule"]["max_steps"])
     stray = [
         p for p in REPO_ROOT.rglob("*")
         if p.suffix in {".pt", ".pth", ".ckpt"} and ".git" not in p.parts
     ]
     for p in stray:
         rel = p.relative_to(REPO_ROOT)
-        assert rel.parts[:2] == ("artifacts", "smoke"), (
-            f"unexpected model artifact outside artifacts/smoke/: {rel}"
+        if rel.parts[:2] == ("artifacts", "smoke"):
+            continue  # verified below
+        if rel.parts[:2] == ("artifacts", "checkpoints"):
+            _, _, payload = OQZHEVIModel.load_checkpoint(p)
+            meta = payload.get("metadata", {})
+            assert str(meta.get("data_label", "")).startswith("REAL_CORPUS"), (
+                f"full-run checkpoint without REAL_CORPUS provenance: {rel}"
+            )
+            assert int(meta.get("step", 10**9)) <= schedule_max
+            continue
+        raise AssertionError(f"unexpected model artifact: {rel}")
+
+    # 3) Full-run log, if present, must be a complete honest run record.
+    full_log = REPO_ROOT / "artifacts" / "logs" / "train_log.jsonl"
+    if full_log.is_file():
+        records = [json.loads(line) for line in full_log.read_text().splitlines()]
+        run_start = next(r for r in records if r.get("type") == "run_start")
+        assert run_start["data_label"].startswith("REAL_CORPUS"), run_start
+        assert run_start["max_steps"] <= schedule_max
+        steps = [r for r in records if "train_loss" in r]
+        assert steps, "run_start without any step records"
+        assert all(math.isfinite(r["train_loss"]) for r in steps), (
+            "non-finite loss in full-run log"
         )
+        ends = [r for r in records if r.get("type") == "run_end"]
+        last_step = max((r.get("step", 0) for r in steps), default=0)
+        if ends:
+            assert ends[-1].get("stop_reason") in {"max_steps_reached", "max_seconds"}
+        else:
+            # a live run has no run_end yet — only legal while still below max
+            assert last_step < run_start["max_steps"], (
+                "run reached max_steps but never wrote run_end"
+            )
 
     # 3) If a smoke checkpoint exists, it must declare smoke/fixture provenance
     #    and only a few steps (never full-run scale).
@@ -94,15 +132,28 @@ def test_train_script_check_config_passes() -> None:
 
 
 def test_train_script_refuses_to_train() -> None:
+    """No explicit mode => refuse (accidental-run protection)."""
     proc = _run("train.py")
     assert proc.returncode == 1
-    assert "not implemented yet" in proc.stderr
+    assert "refusing to run without an explicit mode" in proc.stderr
+    assert "--train" in proc.stderr and "--smoke" in proc.stderr
 
 
 def test_generate_reports_not_trained() -> None:
     proc = _run("generate.py", "--prompt", "hello")
-    assert proc.returncode == 1
-    assert "MODEL NOT TRAINED YET" in proc.stderr
+    ckpt_exists = (REPO_ROOT / "artifacts" / "checkpoints"
+                   / "checkpoint_latest.pt").is_file()
+    combined = proc.stdout + proc.stderr
+    if ckpt_exists:
+        # A (partial) checkpoint exists now — generate must NOT pretend to
+        # generate: Phase 8 loader is still unimplemented, and it says so.
+        assert "inference loader is not implemented" in combined, combined
+        assert "MODEL NOT TRAINED" not in combined  # state changed: no ckpt-free lie
+    else:
+        assert proc.returncode == 1
+        assert "MODEL NOT TRAINED YET" in proc.stderr
+    # in neither case does it emit fabricated model output
+    assert "generated:" not in combined.lower()
 
 
 def test_evaluate_reports_not_implemented() -> None:
