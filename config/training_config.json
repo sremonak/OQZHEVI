@@ -1,0 +1,62 @@
+{
+  "run_name": "oqzhevi-prototype-001",
+  "seed": 42,
+  "project_version": "0.1.0",
+  "dataset": {
+    "manifest": "datasets/manifest.json",
+    "train_split": "train",
+    "val_split": "validation",
+    "test_split": "test",
+    "notes": "Splits must be created without leakage (no shared documents across splits). Actual dataset size and token counts will be recorded in the manifest only after real data is prepared (Phase 3)."
+  },
+  "tokenizer": {
+    "path": "artifacts/tokenizer.json",
+    "algorithm": "bpe",
+    "vocab_size": 8192,
+    "train_script": "scripts/train_tokenizer.py"
+  },
+  "optimizer": {
+    "name": "adamw",
+    "lr": 0.0003,
+    "weight_decay": 0.1,
+    "betas": [0.9, 0.95],
+    "eps": 1e-8
+  },
+  "schedule": {
+    "name": "cosine_with_warmup",
+    "warmup_steps": 500,
+    "max_steps": 5000,
+    "min_lr_ratio": 0.1
+  },
+  "batch": {
+    "micro_batch_size": 32,
+    "grad_accum_steps": 4,
+    "block_size": 256
+  },
+  "precision": {
+    "training": "auto",
+    "notes": "fp16/bf16 mixed precision is used ONLY when a compatible GPU is detected; CPU runs use float32. Never force mixed precision on CPU."
+  },
+  "checkpoint": {
+    "out_dir": "artifacts/checkpoints",
+    "save_every_steps": 500,
+    "keep_last": 3,
+    "resume": true,
+    "notes": "Checkpoints are saved frequently so training can resume after Colab/Kaggle session disconnects. Large checkpoint files stay OUT of git (see .gitignore)."
+  },
+  "eval": {
+    "every_steps": 500,
+    "eval_batches": 50,
+    "report_path": "artifacts/eval_reports"
+  },
+  "hardware": {
+    "min_ram_gb": 4,
+    "recommended_gpu_vram_gb": 8,
+    "cpu_smoke_test_steps": 20,
+    "notes": "Hardware is detected before every run. If memory is insufficient the run stops safely - it never starts a paid job and never loops forever waiting for a free GPU."
+  },
+  "logging": {
+    "log_path": "artifacts/logs/train_log.jsonl",
+    "notes": "One JSON line per logged event. These real logs are the ONLY acceptable proof of training progress."
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "model_type": "oqzhevi-gpt",
+  "arch_version": "0.1.0",
+  "vocab_size": 8192,
+  "block_size": 256,
+  "n_layer": 4,
+  "n_head": 4,
+  "n_embd": 256,
+  "dropout": 0.1,
+  "bias": false,
+  "tie_word_embeddings": true,
+  "init_method": "random_normal_0.02",
+  "notes": "Tiny CPU/GPU-friendly prototype (~5.3M params estimated). All weights are initialized RANDOMLY at training time - this project never loads pretrained weights. vocab_size must match the trained tokenizer (scripts/train_tokenizer.py) before real training. Scale up only after this prototype trains successfully."
+}

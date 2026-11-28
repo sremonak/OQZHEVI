@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "project": "OQZHEVI AI",
+  "description": "Registry of every dataset source used to train the OQZHEVI tokenizer and model. Raw data is NOT stored in Git; this file records provenance, license, version, and preprocessing.",
+  "last_updated": "2026-11-28",
+  "status": "no_sources_registered_yet",
+  "status_note": "Phase 1 complete; dataset acquisition happens in Phase 3. Any entry added here must include license and source URL or the training pipeline must refuse the data.",
+  "sources": [],
+  "splits": {
+    "train": null,
+    "validation": null,
+    "test": null,
+    "split_method": "by_document_no_leakage",
+    "notes": "Split sizes will be filled with real counts after scripts/prepare_dataset.py runs (Phase 3)."
+  },
+  "statistics": {
+    "documents_total": null,
+    "bytes_total": null,
+    "tokens_total": null,
+    "bengali_ratio": null,
+    "english_ratio": null,
+    "notes": "null = not yet measured. Never fill these without actual measurement."
+  },
+  "preprocessing_log": [],
+  "review_sample": null
+}

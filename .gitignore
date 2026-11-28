@@ -1,0 +1,51 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- Secrets: never commit credentials ---
+.env
+.env.*
+*.pem
+secrets.*
+credentials*
+*.key
+
+# --- Training artifacts (large; regenerated or stored in Drive/Kaggle/releases) ---
+artifacts/
+checkpoints/
+runs/
+wandb/
+lightning_logs/
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.safetensors
+*.onnx
+*.h5
+
+# --- Datasets: only manifests & docs are tracked, never raw text dumps ---
+datasets/raw/
+datasets/processed/
+datasets/samples/*.txt
+*.zip
+*.tar
+*.tar.gz
+
+# --- Notebooks ---
+.ipynb_checkpoints/
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
