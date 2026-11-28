@@ -119,6 +119,7 @@ def test_notebook_05_reports_not_trained() -> None:
     assert "won't" in text or "will not" in text or "none will be invented" in text
     # Phase-7 evaluation cells
     assert "scripts/evaluate.py" in text
+    assert "scripts/generate.py" in text      # Phase-8 chat cell
     assert "model_status" in text
     assert "eval_report" in text
     assert "not a benchmark" in text.lower() or "বেঞ্চমার্ক" in text

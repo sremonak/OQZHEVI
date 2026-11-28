@@ -140,20 +140,14 @@ def test_train_script_refuses_to_train() -> None:
 
 
 def test_generate_reports_not_trained() -> None:
-    proc = _run("generate.py", "--prompt", "hello")
-    ckpt_exists = (REPO_ROOT / "artifacts" / "checkpoints"
-                   / "checkpoint_latest.pt").is_file()
-    combined = proc.stdout + proc.stderr
-    if ckpt_exists:
-        # A (partial) checkpoint exists now — generate must NOT pretend to
-        # generate: Phase 8 loader is still unimplemented, and it says so.
-        assert "inference loader is not implemented" in combined, combined
-        assert "MODEL NOT TRAINED" not in combined  # state changed: no ckpt-free lie
-    else:
-        assert proc.returncode == 1
-        assert "MODEL NOT TRAINED YET" in proc.stderr
-    # in neither case does it emit fabricated model output
-    assert "generated:" not in combined.lower()
+    """Phase 8: with NO checkpoint the CLI must refuse honestly —
+    'MODEL NOT TRAINED YET', no fallback, no fabricated output."""
+    proc = _run("generate.py", "--checkpoint", "does/not/exist.pt",
+                "--prompt", "hello")
+    assert proc.returncode == 1
+    assert "MODEL NOT TRAINED YET" in proc.stderr
+    assert "No third-party model will be used as a fallback" in proc.stderr
+    assert "generated:" not in proc.stdout
 
 
 def test_evaluate_refuses_without_checkpoint() -> None:

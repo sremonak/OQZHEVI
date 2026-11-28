@@ -12,7 +12,7 @@ Status legend: ✅ done · ⏳ not started · ⛔ blocked (needs owner action)
 | **5** | CPU smoke tests | Few-step training run on CPU proving finite decreasing loss; checkpoint save/load test | ✅ Done (2026-11-28) |
 | **6** | First real training run | Hardware detection, memory estimate + safe-stop, CUDA-only mixed precision, checkpoints (Drive/Kaggle paths), auto-resume, JSONL proof logs; **full run COMPLETED on owner's free Colab T4: 5000/5000 steps, loss 9.0585 → 3.5120, eval@5000 = 4.2269, 3039.62 s**; Bengali Colab guide | ✅ Done (2026-11-28) |
 | **7** | Checkpoint validation & evaluation | Held-out loss/ppl (overall + bn/en), seeded generation + repetition checks, train-vs-val curves from logs, reproducible metrics, `model_status` labelling; local end-to-end run measured (test loss 7.0977 on a 20-step fixture, honestly labelled); trained-model report = notebook 05 on Colab; **measured: test loss 4.1829 / ppl 65.56 (bn 2.4942/12.11 indicative, en 4.5307/92.82)** | ✅ Done (2026-11-28) |
-| **8** | Inference API | CLI chat + optional FastAPI, metadata/versioning, "not trained yet" status when no checkpoint | ⏳ |
+| **8** | Inference API | `oqzhevi.inference` engine (project-only loading, seeded temperature/top-k), CLI chat (`generate.py --interactive/--prompt`, `--status`), metadata header (step/data_label/model_status) before every output, "not trained yet" refusal with no third-party fallback; FastAPI deferred to Phase 9 | ✅ Done (2026-11-28) |
 | **9** | Web application | Responsive UI, chat history, Bengali/English, loading/error states, experimental-model disclaimer | ⏳ |
 | **10** | Documentation & release | Final docs, honest limitations report, tagged release with artifacts policy | ⏳ |
 
