@@ -1,0 +1,21 @@
+# OQZHEVI AI — dependencies
+#
+# Policy: free, open-source packages only. No paid APIs, no proprietary runtimes.
+# Local/CI installs only need the "Dev/CI" section; Google Colab and Kaggle
+# already ship the deep-learning stack (torch, numpy, etc.).
+
+# --- Model & training (needed from Phase 2 onward; preinstalled on Colab/Kaggle) ---
+torch>=2.1.0
+tokenizers>=0.15.0
+numpy>=1.24
+tqdm>=4.66
+
+# --- Dev / CI (used by GitHub Actions and local test runs) ---
+pytest>=7.4
+
+# --- Optional, planned Phase 8 (inference API) ---
+# fastapi>=0.110
+# uvicorn>=0.27
+
+# --- Optional, Phase 3 helpers ---
+# sentencepiece>=0.2.0   # only if justified; HF Tokenizers is the default choice

@@ -1,0 +1,106 @@
+"""Repository-structure tests — Phase 1.
+
+These tests enforce the layout promised in README.md so later phases
+cannot silently drop required files. CPU-only, no torch needed.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+REQUIRED_PATHS = [
+    "README.md",
+    "LICENSE",
+    "CONTRIBUTING.md",
+    "AGENTS.md",
+    "requirements.txt",
+    "config/model_config.json",
+    "config/training_config.json",
+    "oqzhevi/__init__.py",
+    "oqzhevi/model/__init__.py",
+    "oqzhevi/model/config.py",
+    "oqzhevi/model/transformer.py",
+    "oqzhevi/model/attention.py",
+    "oqzhevi/model/embeddings.py",
+    "oqzhevi/tokenizer/__init__.py",
+    "oqzhevi/data/__init__.py",
+    "oqzhevi/training/__init__.py",
+    "oqzhevi/evaluation/__init__.py",
+    "oqzhevi/inference/__init__.py",
+    "scripts/prepare_dataset.py",
+    "scripts/train_tokenizer.py",
+    "scripts/train.py",
+    "scripts/evaluate.py",
+    "scripts/generate.py",
+    "datasets/README.md",
+    "datasets/manifest.json",
+    "docs/roadmap.md",
+    "docs/free_resource_plan.md",
+    ".github/workflows/ci.yml",
+]
+
+REQUIRED_DIRS = [
+    "config",
+    "oqzhevi/model",
+    "oqzhevi/tokenizer",
+    "oqzhevi/data",
+    "oqzhevi/training",
+    "oqzhevi/evaluation",
+    "oqzhevi/inference",
+    "scripts",
+    "notebooks",
+    "datasets",
+    "tests",
+    "docs",
+    ".github/workflows",
+]
+
+
+@pytest.mark.parametrize("rel", REQUIRED_PATHS)
+def test_required_file_exists(rel: str) -> None:
+    assert (REPO_ROOT / rel).is_file(), f"Missing required file: {rel}"
+
+
+@pytest.mark.parametrize("rel", REQUIRED_DIRS)
+def test_required_dir_exists(rel: str) -> None:
+    assert (REPO_ROOT / rel).is_dir(), f"Missing required directory: {rel}"
+
+
+def test_license_is_mit() -> None:
+    text = (REPO_ROOT / "LICENSE").read_text(encoding="utf-8")
+    assert "MIT License" in text
+
+
+def test_no_secret_files_committed() -> None:
+    """No .env / credential files may exist anywhere in the tree."""
+    offenders = [
+        p for p in REPO_ROOT.rglob("*")
+        if p.is_file()
+        and p.name not in {".git"}
+        and (
+            p.name == ".env"
+            or p.name.startswith(".env.")
+            or p.suffix in {".pem", ".key"}
+            or p.name in {"credentials", "credentials.json", "secrets.json"}
+        )
+        and ".git/" not in str(p.relative_to(REPO_ROOT)) + "/"
+    ]
+    # Ignore files inside .git entirely
+    offenders = [p for p in offenders if ".git" not in p.relative_to(REPO_ROOT).parts]
+    assert offenders == [], f"Secret-looking files must never be committed: {offenders}"
+
+
+def test_readme_states_untrained_status() -> None:
+    """README must honestly say no model has been trained yet."""
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    assert "no model has been trained" in readme.lower()
+
+
+def test_no_notebook_checkpoint_leftovers() -> None:
+    leftovers = list(REPO_ROOT.rglob(".ipynb_checkpoints"))
+    leftovers = [p for p in leftovers if ".git" not in p.relative_to(REPO_ROOT).parts]
+    assert leftovers == [], f"Remove .ipynb_checkpoints dirs: {leftovers}"

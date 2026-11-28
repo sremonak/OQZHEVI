@@ -1,0 +1,24 @@
+# OQZHEVI AI — Roadmap (10 Phases)
+
+Every phase ends with: passing tests → commit → PR → honest Bengali report to the owner.
+Status legend: ✅ done · ⏳ not started · ⛔ blocked (needs owner action)
+
+| Phase | Goal | Key deliverables | Status |
+|---|---|---|---|
+| **1** | Repository inspection & project setup | Structure, README, LICENSE, configs, package skeleton, free-resource plan, CI | ✅ Done (2026-11-28) |
+| **2** | Transformer architecture & unit tests | `transformer.py`, `attention.py`, `embeddings.py`, forward-pass & causality tests, parameter-count test | ⏳ |
+| **3** | Tokenizer & dataset pipeline | BPE tokenizer trained on own corpus; licensed Bengali+English data; manifest with real sizes; leak-free splits | ⏳ |
+| **4** | Colab & Kaggle notebooks | 5 notebooks (env check → dataset → tokenizer → train → evaluate) runnable from an Android browser | ⏳ |
+| **5** | CPU smoke tests | Few-step training run on CPU proving finite decreasing loss; checkpoint save/load test | ⏳ |
+| **6** | First real GPU training attempt | Hardware detection, memory estimate, mixed precision when safe, frequent checkpoints to Drive/Kaggle, resume after disconnect | ⏳ |
+| **7** | Checkpoint validation & evaluation | Bengali/English loss, generation samples, repetition checks, train-vs-val curves, reproducibility run | ⏳ |
+| **8** | Inference API | CLI chat + optional FastAPI, metadata/versioning, "not trained yet" status when no checkpoint | ⏳ |
+| **9** | Web application | Responsive UI, chat history, Bengali/English, loading/error states, experimental-model disclaimer | ⏳ |
+| **10** | Documentation & release | Final docs, honest limitations report, tagged release with artifacts policy | ⏳ |
+
+## Rules that never change
+
+- Random initialization only — no pretrained weights as OQZHEVI's model or hidden fallback.
+- Free resources only; no paid API or paid cloud job.
+- No claim of training/benchmarks without real logs + checkpoints.
+- Owner instructions are always given in simple Bengali when manual action is needed.
