@@ -28,6 +28,8 @@ REQUIRED_PATHS = [
     "tests/test_data_pipeline.py",
     "tests/test_tokenizer.py",
     "tests/test_notebooks.py",
+    "tests/test_training_smoke.py",
+    "oqzhevi/training/loop.py",
     "notebooks/README.md",
     "notebooks/01_environment_check.ipynb",
     "notebooks/02_dataset_preparation.ipynb",

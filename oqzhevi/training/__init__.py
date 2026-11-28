@@ -1,15 +1,22 @@
-"""Training loop for OQZHEVI — IMPLEMENTED IN PHASES 5–6.
+"""Training package for OQZHEVI — Phase 5 delivers the CPU smoke loop.
 
-Will contain:
-    - CPU smoke test (few steps, tiny batch, asserts finite loss)
-    - GPU training loop with gradient accumulation, optional mixed precision
-    - hardware detection & memory estimation before every run
-    - frequent checkpointing + resume from latest valid checkpoint
-    - JSONL training logs (the only acceptable proof of real training)
-Safety rules: stop cleanly on OOM; never request paid resources; never
-loop forever waiting for a free GPU.
+`loop.train_loop` is the shared core: AdamW, warmup+cosine, gradient
+accumulation, JSONL logging, checkpoint save/resume. Phase 6 layers
+GPU detection, mixed precision, and Drive/Kaggle artifact paths on top.
 """
 
-from __future__ import annotations
+from oqzhevi.training.loop import (
+    load_token_ids,
+    lr_at,
+    sample_batch,
+    synthetic_token_ids,
+    train_loop,
+)
 
-__all__: list[str] = []
+__all__ = [
+    "load_token_ids",
+    "lr_at",
+    "sample_batch",
+    "synthetic_token_ids",
+    "train_loop",
+]
