@@ -27,9 +27,18 @@ jobs:
           pip install torch --index-url https://download.pytorch.org/whl/cpu
           # Phase-3 tests train a small BPE tokenizer offline (fixture corpus).
           pip install tokenizers
+          # Phase-9 web app tests use FastAPI's TestClient.
+          pip install fastapi httpx
 
       - name: Run tests
-        run: python -m pytest tests/ -v
+        run: |
+          set -o pipefail
+          python -m pytest tests/ -v 2>&1 | tee pytest.log || EC=$?
+          # One robust annotation with the log tail (log download is flaky).
+          if [ "${EC:-0}" != "0" ]; then
+            echo "::error::PYTEST FAILED — tail: $(tail -c 1800 pytest.log | tr '\n' '|' | sed 's/|/ ~ /g')"
+          fi
+          exit ${EC:-0}
 
       - name: Config self-check
         run: python scripts/train.py --check-config
