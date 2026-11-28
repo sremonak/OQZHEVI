@@ -98,12 +98,16 @@ def test_notebook_03_verifies_shipped_tokenizer() -> None:
     assert "roundtrip" in text or "lossless" in text
 
 
-def test_notebook_04_is_honest_about_missing_training_loop() -> None:
+def test_notebook_04_reports_measured_training_status() -> None:
+    """Notebook 04 must state the real completed-run numbers (owner's T4)
+    and that weights start randomly — never a pretrained model."""
     nb = _load("04_train_oqzhevi.ipynb")
     text = "".join("".join(c["source"]) for c in nb["cells"]).lower()
-    assert "training loop not implemented yet" in text
-    assert "no model has been trained" in text
+    assert "training complete" in text
+    assert "5000/5000" in text
+    assert "3.5120" in text and "4.2269" in text  # measured losses
     assert "randomly" in text  # must state weights are random
+    assert "no model has been trained" not in text  # status changed: it IS
 
 
 def test_notebook_05_reports_not_trained() -> None:

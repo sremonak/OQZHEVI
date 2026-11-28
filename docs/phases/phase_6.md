@@ -86,11 +86,36 @@ all logged to `artifacts/logs/train_log.jsonl` (gitignored):
 - Hardware printed by the runs themselves: `cpu cores 2, ram 3.8 GB,
   gpu NONE`, memory estimate `0.357 GB → ok`.
 
-**Not claimed:** the model is NOT trained to completion — 700/5000
-steps (14%), loss ~5.0 is far from converged, no benchmark exists yet
-(Phase 7). The phrase "no model has been trained to completion" stays
-in the README until a real 5000-step GPU run produces `SCHEDULE
-COMPLETE` in its log.
+### Full GPU run — owner's free Colab T4 (2026-11-28) ✅
+
+The owner executed the notebook end-to-end on a free Colab T4 (python 3.13,
+torch 2.14.1+cu130, 14.56 GB VRAM; memory estimate 0.77 GB → ok). Measured
+from their Drive log (`oqzhevi_checkpoints/train_log.jsonl`), verbatim:
+
+```
+মোট রান : 1 | ধাপের রেকর্ড: 5000
+শুরুর loss : 9.05846 @ step 1
+শেষ loss  : 3.511999 @ step 5000
+eval loss  : 4.226884 @ step 5000
+run_end    : {'stop_reason': 'max_steps_reached', 'final_loss': 3.5119985342025757, 'elapsed_s': 3039.62}
+চেকপয়েন্ট : ['checkpoint_latest.pt', 'checkpoint_step4000.pt', 'checkpoint_step4500.pt', 'checkpoint_step5000.pt']
+সব loss finite: True | ৫০০০ পূরণ: True | loss কমেছে: True
+```
+
+- **5000/5000 steps in 3039.62 s (≈50.7 min, ≈0.61 s/step)** — the earlier
+  "20–40 min" chat estimate was optimistic; the measured value is recorded
+  here instead (estimate vs measurement, honestly distinguished).
+- train loss 9.0585 → 3.5120; eval@5000 = 4.2269; all finite;
+  `stop_reason=max_steps_reached`.
+- One bug found and fixed during this run: the post-run reload verification
+  built its probe tensor on CPU while the trained model sat on CUDA
+  (device-mismatch crash → exit 1 AFTER training had finished). Fixed in
+  `scripts/train.py` (device-aware probe + `loaded.to(device)`); CPU CI
+  could not catch it, which is why the GPU run was the detector.
+
+**Not claimed:** benchmarks or quality judgments — training reached
+schedule completion (a fact proven by the log above); whether the model
+is any good is Phase 7's job.
 
 ## Tests
 
