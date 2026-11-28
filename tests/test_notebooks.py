@@ -111,10 +111,17 @@ def test_notebook_04_reports_measured_training_status() -> None:
 
 
 def test_notebook_05_reports_not_trained() -> None:
+    """Notebook 05 keeps the honest no-checkpoint fallback AND ships the
+    Phase-7 evaluation cells (Drive checkpoint → evaluate.py → report)."""
     nb = _load("05_model_evaluation.ipynb")
     text = "".join("".join(c["source"]) for c in nb["cells"])
-    assert "MODEL NOT TRAINED YET" in text
+    assert "MODEL NOT TRAINED YET" in text          # honest fallback branch
     assert "won't" in text or "will not" in text or "none will be invented" in text
+    # Phase-7 evaluation cells
+    assert "scripts/evaluate.py" in text
+    assert "model_status" in text
+    assert "eval_report" in text
+    assert "not a benchmark" in text.lower() or "বেঞ্চমার্ক" in text
 
 
 def test_notebooks_readme_covers_both_platforms() -> None:

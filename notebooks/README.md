@@ -8,7 +8,7 @@ Five notebooks, all **platform-adaptive**: they detect Google Colab, Kaggle, or 
 | 02 | `02_dataset_preparation.ipynb` | Downloads the 4 licensed sources, cleans/splits, prints **measured** statistics | ✅ Phase 4 |
 | 03 | `03_tokenizer_training.ipynb` | Verifies the shipped BPE (vocab 8192, lossless) + optional retrain (~15 s) | ✅ Phase 4 |
 | 04 | `04_train_oqzhevi.ipynb` | Hardware recap, builds the model from **random weights**, fresh-init loss sanity, **Phase-5 CPU smoke cell** (skips honestly if dataset missing), **Phase-6 full-training cells** (Drive/Kaggle checkpoint storage + `--train` with auto-resume and safe session stop; Bengali resume notes) | ✅ smoke + full-train cells |
-| 05 | `05_model_evaluation.ipynb` | Scans for real checkpoints → currently prints **"MODEL NOT TRAINED YET"**; metrics arrive in Phase 7 | ⏳ metrics: Phase 7 |
+| 05 | `05_model_evaluation.ipynb` | Honest no-checkpoint fallback + **Phase-7 evaluation cells**: Drive checkpoint → `evaluate.py` (held-out loss/ppl, bn/en loss, seeded generation + repetition, curves) → `eval_report.json` with `model_status` | ✅ Phase 7 |
 
 ## Google Colab (recommended for the owner)
 
