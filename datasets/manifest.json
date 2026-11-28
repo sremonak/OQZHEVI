@@ -179,6 +179,22 @@
         "duplicates": 0
       },
       "pii_replacements": 21
+    },
+    {
+      "date": "2026-11-28",
+      "steps": [
+        "utf-8 decode (corrupt files dropped)",
+        "NFC normalize, control-char removal, newline cleanup",
+        "PII scrub (emails/URLs/phone-like digit runs -> placeholders)",
+        "plausibility filter (too short/long, symbol soup, replacement chars)",
+        "global sha1 dedup before splitting (leakage prevention)",
+        "sha1-bucket split 90/5/5 by document",
+        "Project Gutenberg boilerplate stripped when markers present"
+      ],
+      "rejected_counts": {
+        "duplicates": 0
+      },
+      "pii_replacements": 21
     }
   ],
   "review_sample": "datasets/review_sample.md"

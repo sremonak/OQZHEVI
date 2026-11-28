@@ -427,7 +427,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--ckpt", default="artifacts/smoke/smoke_checkpoint.pt")
     args = parser.parse_args(argv)
 
-    # smoke defaults for lr/micro when not given
+    # smoke defaults for lr/micro/log when not given
     if args.smoke:
         if args.lr is None:
             args.lr = 3e-3
@@ -435,6 +435,8 @@ def main(argv: list[str] | None = None) -> int:
             args.micro_batch = 4
         if args.grad_accum is None:
             args.grad_accum = 1
+        if args.log is None:
+            args.log = "artifacts/smoke/train_log.jsonl"
 
     try:
         model_cfg, train_cfg = load_configs(args.model_config, args.training_config)

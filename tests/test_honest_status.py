@@ -156,10 +156,13 @@ def test_generate_reports_not_trained() -> None:
     assert "generated:" not in combined.lower()
 
 
-def test_evaluate_reports_not_implemented() -> None:
-    proc = _run("evaluate.py")
+def test_evaluate_refuses_without_checkpoint() -> None:
+    """Phase 7: evaluation exists but must refuse (exit 1) with an honest
+    message when no checkpoint is supplied — never invent numbers."""
+    proc = _run("evaluate.py", "--checkpoint", "does/not/exist.pt")
     assert proc.returncode == 1
-    assert "not implemented" in proc.stderr
+    assert "CHECKPOINT NOT FOUND" in proc.stderr
+    assert "no evaluation numbers" in proc.stderr
 
 
 def test_scripts_support_help() -> None:
