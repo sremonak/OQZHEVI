@@ -31,7 +31,12 @@ jobs:
           pip install fastapi httpx
 
       - name: Run tests
-        run: python -m pytest tests/ -v
+        run: |
+          set -o pipefail
+          python -m pytest tests/ -v 2>&1 | tee pytest.log || EC=$?
+          # Surface failing test lines as annotations (log download is flaky).
+          grep -E "^(FAILED|ERROR)|ImportError|ModuleNotFound" pytest.log | head -20 | sed 's/^/::error:: /'
+          exit ${EC:-0}
 
       - name: Config self-check
         run: python scripts/train.py --check-config
