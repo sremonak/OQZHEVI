@@ -10,10 +10,11 @@
     "notes": "Splits must be created without leakage (no shared documents across splits). Actual dataset size and token counts will be recorded in the manifest only after real data is prepared (Phase 3)."
   },
   "tokenizer": {
-    "path": "artifacts/tokenizer.json",
-    "algorithm": "bpe",
+    "path": "config/tokenizer.json",
+    "algorithm": "bpe_bytelevel",
     "vocab_size": 8192,
-    "train_script": "scripts/train_tokenizer.py"
+    "train_script": "scripts/train_tokenizer.py",
+    "notes": "Trained on this project's own corpus; config/tokenizer.json is committed so Colab runs do not need to retrain it. vocab_size must equal config/model_config.json vocab_size."
   },
   "optimizer": {
     "name": "adamw",
