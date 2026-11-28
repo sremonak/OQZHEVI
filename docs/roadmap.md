@@ -6,7 +6,7 @@ Status legend: ✅ done · ⏳ not started · ⛔ blocked (needs owner action)
 | Phase | Goal | Key deliverables | Status |
 |---|---|---|---|
 | **1** | Repository inspection & project setup | Structure, README, LICENSE, configs, package skeleton, free-resource plan, CI | ✅ Done (2026-11-28) |
-| **2** | Transformer architecture & unit tests | `transformer.py`, `attention.py`, `embeddings.py`, forward-pass & causality tests, parameter-count test | ⏳ |
+| **2** | Transformer architecture & unit tests | `transformer.py`, `attention.py`, `embeddings.py`, forward-pass & causality tests, parameter-count test | ✅ Done (2026-11-28) |
 | **3** | Tokenizer & dataset pipeline | BPE tokenizer trained on own corpus; licensed Bengali+English data; manifest with real sizes; leak-free splits | ⏳ |
 | **4** | Colab & Kaggle notebooks | 5 notebooks (env check → dataset → tokenizer → train → evaluate) runnable from an Android browser | ⏳ |
 | **5** | CPU smoke tests | Few-step training run on CPU proving finite decreasing loss; checkpoint save/load test | ⏳ |

@@ -121,25 +121,25 @@ class ModelConfig:
     def estimate_num_params(self) -> Dict[str, int]:
         """Estimate parameter counts WITHOUT instantiating the model.
 
-        Uses the standard GPT-style accounting:
+        Uses the standard GPT-style accounting (matches the Phase-2
+        implementation exactly; verified by tests/test_transformer.py):
           - token embeddings: vocab_size * n_embd
           - position embeddings: block_size * n_embd
-          - per layer: attention (4 * n_embd^2) + MLP (2 * n_embd * 4 * n_embd)
-            + 2 LayerNorms (4 * n_embd)
-          - final LayerNorm: 2 * n_embd
+          - per layer: attention (4d^2 + 4d*bias) + MLP (8d^2 + 5d*bias)
+            + 2 LayerNorms ((2 + 2*bias) * n_embd)
+          - final LayerNorm: (1 + bias) * n_embd
           - output head: n_embd * vocab_size (0 if tied embeddings)
-        Exact counts may differ by <1% depending on implementation details;
-        the model's own `sum(p.numel() for p in model.parameters())` is the
-        authoritative number once Phase 2 exists.
+        where d = n_embd, bias = 1 when bias=True else 0.
         """
         d, L, V, T = self.n_embd, self.n_layer, self.vocab_size, self.block_size
+        b = 1 if self.bias else 0
         tok_emb = V * d
         pos_emb = T * d
-        attn = 4 * d * d
-        mlp = 8 * d * d
-        ln = 4 * d
+        attn = 4 * d * d + 4 * d * b          # qkv (3d^2 + 3d*b) + proj (d^2 + d*b)
+        mlp = 8 * d * d + 5 * d * b           # up (4d^2 + 4d*b) + down (4d^2 + d*b)
+        ln = (2 + 2 * b) * d                  # two LayerNorms, each (d weight + b*d bias)
         per_layer = attn + mlp + ln
-        final_ln = 2 * d
+        final_ln = (1 + b) * d
         head = 0 if self.tie_word_embeddings else V * d
         total = tok_emb + pos_emb + L * per_layer + final_ln + head
         return {

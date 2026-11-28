@@ -13,7 +13,7 @@ OQZHEVI AI is an independent, open-source AI research project. The goal is to bu
 | Item | Status (2026-11-28) |
 |---|---|
 | Repository, documentation, configuration files (Phase 1) | ✅ Complete |
-| Transformer architecture + unit tests (Phase 2) | ⏳ Not started |
+| Transformer architecture + unit tests (Phase 2) | ✅ Complete — architecture exists and is unit-tested, but the weights are **randomly initialized and untrained** |
 | Tokenizer & dataset pipeline (Phase 3) | ⏳ Not started |
 | Colab / Kaggle notebooks (Phase 4) | ⏳ Not started |
 | **Model training** | ❌ **Not started — no model has been trained** |

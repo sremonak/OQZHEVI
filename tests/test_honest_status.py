@@ -30,14 +30,30 @@ def test_package_version_exists() -> None:
     assert oqzhevi.__version__ == "0.1.0"
 
 
-def test_model_stubs_raise_not_implemented() -> None:
-    """Transformer must not pretend to be implemented before Phase 2."""
+def test_transformer_exists_but_nothing_is_trained() -> None:
+    """Phase 2 ships the architecture — but no training artifacts may exist yet."""
+    import torch
+
     from oqzhevi.model.config import ModelConfig
     from oqzhevi.model.transformer import OQZHEVIModel
 
-    cfg = ModelConfig(n_embd=32, n_head=2, n_layer=1, vocab_size=100, block_size=16)
-    with __import__("pytest").raises(NotImplementedError, match="Phase 2"):
-        OQZHEVIModel(cfg)
+    cfg = ModelConfig(n_embd=32, n_head=2, n_layer=1, vocab_size=100,
+                      block_size=16, dropout=0.0)
+    torch.manual_seed(0)
+    model_a = OQZHEVIModel(cfg)
+    torch.manual_seed(1)
+    model_b = OQZHEVIModel(cfg)
+    # Weights are random and untrained: different seeds must differ.
+    a = next(model_a.parameters())
+    b = next(model_b.parameters())
+    assert not torch.equal(a, b)
+
+    # No checkpoint/training artifact may exist anywhere in the repo.
+    artifacts = [
+        p for p in REPO_ROOT.rglob("*")
+        if p.suffix in {".pt", ".pth", ".ckpt"} and ".git" not in p.parts
+    ]
+    assert artifacts == [], f"unexpected training artifacts: {artifacts}"
 
 
 def test_train_script_check_config_passes() -> None:
