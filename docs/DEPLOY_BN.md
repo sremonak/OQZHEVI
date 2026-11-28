@@ -58,13 +58,62 @@ print("server: http://localhost:8000 (Colab-এও দেখা যায়)")
 
 ## পথ B — স্থায়ী লিংক (ফ্রি Hugging Face Space, একবার signup)
 
-১. <https://huggingface.co> — ফ্রি অ্যাকাউন্ট খুলুন।
-২. নতুন Space খুলুন: **New Space → SDK: Docker** (অথবা আমার প্রস্তুত
-   ফাইল দিয়ে — পরবর্তী ধাপে আমি Space-র জন্য ফাইলগুলো যোগ করব)।
-৩. চেকপয়েন্ট (≈২১ MB) Space-এ আপলোড → `OQZHEVI_CHECKPOINT` সেট করুন।
-৪. পাওয়া যাবে `https://<নাম>.hf.space` — স্থায়ী, ফোনে খোলা যায়।
+> Space-র ফাইলগুলো রিপোতে আছে: `hf_space/` (README-কার্ড + ব্যানার
+> ছবি + Dockerfile)। বিল্ডে প্রথমবার ~৫–৮ মিনিট লাগে (ফ্রি CPU)।
 
-> পথ B-র বিস্তারিত ধাপ আমি Phase-9 রিপোর্টের পর দেব (আপনার ইচ্ছে থাকলে)।
+### ধাপ ১ — একবার: অ্যাকাউন্ট + টোকেন (২ মিনিট)
+১. <https://huggingface.co> → ফ্রি সাইনআপ (নাম মনে রাখুন —
+   username লাগবে)।
+২. <https://huggingface.co/settings/tokens> → **New token** →
+   নাম যেকোনো → পারমিশন **Write** → **Create** → টোকেন কপি করুন
+   (শুধু একবার; কারো দেবেন না)।
+
+### ধাপ ২ — এক সেল: Space তৈরি + সব আপলোড (Colab)
+
+ফোনে Colab খুলে **একটাই সেলে** পেস্ট করে ▶ (Drive mount সেল আগে
+চালানো থাকলে ভালো; না থাকলে এই সেলেই মাউন্ট হয়ে যায়):
+
+```python
+# এক সেলে HF Space: তৈরি + কোড/ব্যানার আপলোড + Drive থেকে ওয়েট
+import os, subprocess, sys
+subprocess.run([sys.executable, "-m", "pip", "install", "-q",
+                "huggingface_hub"], check=True)
+from huggingface_hub import HfApi, login
+
+TOKEN = input("HF টোকেন পেস্ট করুন (ধাপ ১-এর): ").strip()
+login(TOKEN)
+USERNAME = input("HF username লিখুন: ").strip()
+REPO = f"{USERNAME}/oqzhevi-chat"
+
+api = HfApi()
+api.create_repo(REPO, repo_type="space", space_sdk="docker",
+                exist_ok=True)
+
+# ১) Space-এর ফাইল (hf_space/* কোডের রুটে)
+os.chdir("/content/OQZHEVI")     # আগের সেলে clone করা থাকলে
+for src, dst in [("hf_space/README.md", "README.md"),
+                 ("hf_space/Dockerfile", "Dockerfile"),
+                 ("hf_space/.dockerignore", ".dockerignore"),
+                 ("hf_space/banner.png", "banner.png")]:
+    api.upload_file(path_or_fileobj=src, path_in_repo=dst,
+                    repo_id=REPO, repo_type="space")
+    print("uploaded:", dst)
+
+# ২) আপনার প্রশিক্ষিত ওয়েট Drive থেকে সরাসরি (≈২১ MB)
+ckpt = "/content/drive/MyDrive/oqzhevi_checkpoints/checkpoint_latest.pt"
+assert os.path.isfile(ckpt), "Drive mount সেল চালান"
+api.upload_file(path_or_fileobj=ckpt, path_in_repo="checkpoint_latest.pt",
+                repo_id=REPO, repo_type="space")
+print("uploaded: checkpoint_latest.pt (step 5000)")
+
+print("✅ Space তৈরি! বিল্ড ~৫–৮ মিনিট লাগবে, তারপর ফোনে খুলুন:")
+print("📱", f"https://{REPO.replace('/', '-')}.hf.space")
+```
+
+**প্রথম বার** Space পাতায় (লিংক খুলে) **Building… → Running** হতে
+দেখুন; হয়ে গেলে চ্যাট চালু — স্থায়ী, ফোনে সরাসরি খোলে। ওয়েট
+আপলোড না করলেও Space চলবে — শুধু `MODEL NOT TRAINED YET` দেখাবে
+(সেটাই সৎ আচরণ)।
 
 ---
 

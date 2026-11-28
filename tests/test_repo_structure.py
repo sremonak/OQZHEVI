@@ -44,6 +44,10 @@ REQUIRED_PATHS = [
     "docs/phases/phase_10.md",
     "docs/LIMITATIONS.md",
     "docs/ARTIFACTS_POLICY.md",
+    "hf_space/README.md",
+    "hf_space/Dockerfile",
+    "hf_space/.dockerignore",
+    "hf_space/banner.png",
     "app/main.py",
     "tests/test_app.py",
     "notebooks/README.md",
@@ -124,6 +128,24 @@ def test_no_secret_files_committed() -> None:
     # Ignore files inside .git entirely
     offenders = [p for p in offenders if ".git" not in p.relative_to(REPO_ROOT).parts]
     assert offenders == [], f"Secret-looking files must never be committed: {offenders}"
+
+
+def test_hf_space_card_is_honest() -> None:
+    """The Hugging Face Space card must carry the same honesty rules:
+    not-a-benchmark, no third-party fallback, honest missing-ckpt
+    behaviour — and the Dockerfile must listen on HF's port 8080."""
+    card = (REPO_ROOT / "hf_space" / "README.md").read_text(encoding="utf-8")
+    low = card.lower()
+    assert "license: mit" in low
+    assert "not a benchmark" in low
+    assert "third-party" in low
+    assert "model not trained yet" in low
+    assert "trained_to_schedule_completion" in card   # real model_status
+    dockerfile = (REPO_ROOT / "hf_space" / "Dockerfile").read_text(
+        encoding="utf-8")
+    assert 'EXPOSE 8080' in dockerfile
+    assert '"--port", "8080"' in dockerfile   # uvicorn exec-form CMD
+    assert "OQZHEVI_CHECKPOINT" in dockerfile
 
 
 def test_readme_states_measured_training_status() -> None:
