@@ -21,6 +21,10 @@ os.chdir("/content/OQZHEVI")     # আগের সেলে clone করা থ
 subprocess.run(["git", "fetch", "origin"], check=True)
 subprocess.run(["git", "reset", "--hard", "origin/main"], check=True)
 
+# 1.5) ওয়েব-সার্ভারের লাইব্রেরি (ফ্রি pip; একই সেলে ইনস্টল হয়ে যায়)
+subprocess.run([sys.executable, "-m", "pip", "install", "-q",
+                "fastapi", "uvicorn[standard]", "httpx"], check=True)
+
 # 2) ওয়েব সার্ভার চালু (আপনার Drive-এর প্রশিক্ষিত মডেল দিয়е)
 ckpt = "/content/drive/MyDrive/oqzhevi_checkpoints/checkpoint_latest.pt"
 env = dict(os.environ, OQZHEVI_CHECKPOINT=ckpt)
