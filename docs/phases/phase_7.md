@@ -103,6 +103,29 @@ and identical sample text), partial-checkpoint labelling.
 3. Curve extraction dropped eval losses that shared a record with
    train losses (elif → independent ifs).
 
+## Real-checkpoint evaluation — owner's Colab (2026-11-28) ✅
+
+The owner ran notebook 05's Phase-7 cells against the Drive checkpoint
+(5000/5000 steps). Verbatim summary from `eval_report.json`:
+
+```
+model_status : trained_to_schedule_completion
+test loss    : 4.182908 | perplexity: 65.55624345518697
+  bn: loss 2.494228 | ppl 12.11237777317409 (4096 tokens)
+  en: loss 4.530704 | ppl 92.82385726616971 (237824 tokens)
+full report  : /content/drive/MyDrive/oqzhevi_checkpoints/eval_report.json
+```
+
+Reading (honestly):
+- held-out test loss **4.18** vs random-start ≈ ln(8192) ≈ 9.01 — the
+  model learned real structure on this corpus; it is consistent with
+  the training log's eval@5000 = 4.2269 (different split, same scale).
+- **bn 2.49 on only 4,096 tokens is indicative** (very few Bengali
+  test segments; corpus is 1.61% Bengali by chars) — quoted only with
+  its sample size, never as "the Bengali score".
+- en 4.53 on 237,824 tokens is the reliable headline number.
+- NOT a benchmark: no external system was evaluated or compared.
+
 ## What remains
 1. **Owner action:** run notebook 05 Phase-7 cells in Colab →
    `eval_report.json` for the 5000-step model (loss, bn/en, samples,
