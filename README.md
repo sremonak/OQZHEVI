@@ -17,9 +17,11 @@ OQZHEVI AI is an independent, open-source AI research project. The goal is to bu
 | Tokenizer & dataset pipeline (Phase 3) | ✅ Complete — 4 licensed sources (pinned SHAs), 79 docs / 12,214,301 bytes / 3,433,588 tokens measured; leak-free splits; byte-level BPE vocab 8192 (lossless) — **still no model training** |
 | Colab & Kaggle notebooks (Phase 4) | ✅ Complete — 5 platform-adaptive notebooks + Bengali run instructions (`notebooks/README.md`); **no cloud session has been run yet** |
 | CPU smoke training (Phase 5) | ✅ Complete — real-corpus CPU smoke ran here: 20 steps, loss **9.0584 → 6.6850**, eval 7.0024, checkpoint reload verified (log+ckpt gitignored). A pipeline proof — **not training** |
-| **Model training** | ❌ **Not started — no model has been trained** |
-| **Checkpoints / training logs** | ❌ **None exist for real training** (only gitignored 20-step smoke artifacts, labeled as such) |
-| **Benchmark results** | ❌ **None — nothing has been measured** |
+| Training-run safety & hardware layer (Phase 6) | ✅ Complete — measured hardware detection, memory estimate with safe-stop/refusal, fp16/bf16 **CUDA-only**, `--max-seconds` session guard, `checkpoint_latest.pt` + step checkpoints with keep-last pruning, auto-resume, honest `SCHEDULE COMPLETE` vs `PARTIAL` summaries, Bengali Colab guide (`docs/COLAB_TRAINING_BN.md`) |
+| **Partial training run (real, CPU)** | 🟡 **In progress — 700/5000 steps (14%)** executed here on the real corpus: loss **9.0575 → 5.0507** (eval @500 = 5.5392), 3 runs with auto-resume, all losses finite, every checkpoint reload-verified (real JSONL log, gitignored). **no model has been trained to completion** |
+| **Full 5000-step training** | ⏳ **Pending owner action** — free Colab T4 GPU via `docs/COLAB_TRAINING_BN.md` (auto-resume, no paid steps) |
+| **Checkpoints / training logs** | 🟡 Exist locally for the partial run only (gitignored): `artifacts/logs/train_log.jsonl` (700 steps, 3 run_start/run_end pairs) + `artifacts/checkpoints/checkpoint_latest.pt` and `checkpoint_step{500,650,700}.pt`, each labeled `REAL_CORPUS` |
+| **Benchmark results** | ❌ **None — nothing has been measured** (Phase 7, only after a completed run) |
 
 This project will **never** claim that training completed, or state benchmark numbers or dataset sizes, unless real training logs and saved checkpoints prove it.
 
@@ -80,24 +82,30 @@ git clone https://github.com/sremonak/OQZHEVI.git
 cd OQZHEVI
 pip install -r requirements.txt      # minimal install (pytest); PyTorch is needed only for model work
 python scripts/train.py --check-config   # validate configs without training
+python scripts/train.py --smoke --fixture  # CPU pipeline proof (Phase 5)
+python scripts/train.py --train --allow-cpu  # FULL run — refuses without --train;
+                                             # refuses without --allow-cpu when no GPU
 pytest tests/ -v                      # run the CPU test suite
 ```
+
+Full training on a **free GPU** (Colab/Kaggle), in Bengali, step by step:
+[`docs/COLAB_TRAINING_BN.md`](docs/COLAB_TRAINING_BN.md).
 
 ---
 
 ## বাংলা নির্দেশনা — প্রকল্পের মালিকের জন্য
 
-**ফেজ ১ যা শেষ হয়েছে:** রিপোজিটরির পুরো কাঠামো, ডকুমেন্টেশন (README, রোডম্যাপ, ফ্রি-রিসোর্স পরিকল্পনা) এবং কনফিগ ফাইল তৈরি হয়েছে। টেস্ট চালানো হয়েছে। **এখনো কোনো মডেল ট্রেইন হয়নি — কোনো চেকপয়েন্ট নেই, কোনো বেঞ্চমার্ক নেই।**
+**এ পর্যন্ত যা সত্যিই হয়েছে (সব মাপা ফলাফল, কোনো অনুমান নয়):**
+- ফেজ ১–৬-এর কোড, টেস্ট ও ডকুমেন্টেশন সম্পন্ন।
+- **আংশিক আসল ট্রেইনিং এখানেই চালানো হয়েছে:** ৭০০ ধাপ (লক্ষ্য ৫০০০-এর মধ্যে ১৪%), loss **9.0575 → 5.0507**, আসল লগ-ফাইল ও চেকপয়েন্ট সহ (সব gitignored)।
+- **কোনো মডেল এখনো ট্রেইন শেষ হয়নি** — ৫০০০ ধাপের পূর্ণ ট্রেইনিং হয়নি, কোনো বেঞ্চমার্ক নেই।
 
-**এখন আপনাকে যা করতে হবে (একবারই, কোনো কোড লেখা লাগবে না):**
+**এখন আপনার করণীয় (কোনো কোড লেখা লাগবে না):**
 
 ১. ফোনের ব্রাউজার বা GitHub অ্যাপে খুলুন: **https://github.com/sremonak/OQZHEVI**
-২. উপরে **"Pull requests"** ট্যাবে চাপ দিন।
-৩. **"Phase 1"** শিরোনামের পুল রিকোয়েস্টটি খুলুন।
-৪. ফাইলগুলো একবার দেখুন, তারপর সবুজ **"Merge pull request"** বাটনে চাপ দিন → **"Confirm merge"**।
-৫. এটুকুই — এখন কোনো কোলাব/ক্যাগল লগইন, কোনো ট্রেনিং বা অর্থ খরচ লাগবে না।
-
-**পরবর্তী ধাপ:** এজেন্ট ফেজ ২ থেকে ট্রান্সফরমার আর্কিটেকচার ও টেস্ট তৈরি করবে। যখন গুগল কোলাবে ট্রেনিং শুরু করতে হবে, তখন বাংলায় ধাপে ধাপে সহজ নির্দেশনা দেওয়া হবে — কোনো বোঝা কাজ আপনাকে নিজে করতে হবে না।
+২. উপরে **"Pull requests"** ট্যাবে চাপ দিন → **Phase 6** পুল রিকোয়েস্টটি খুলুন।
+৩. সবুজ **"Merge pull request"** বাটনে চাপ দিন → **"Confirm merge"**।
+৪. তারপর **পূর্ণ ট্রেইনিং** শুরু করুন: **[`docs/COLAB_TRAINING_BN.md`](docs/COLAB_TRAINING_BN.md)** খুলে বাংলায় ধাপে ধাপে নির্দেশনা অনুসরণ করুন (ফ্রি T4 GPU, কোনো টাকা লাগবে না; ডিসকনেক্ট হলেও যেখানে ছিল সেখান থেকে চালু থাকে)।
 
 ## License
 

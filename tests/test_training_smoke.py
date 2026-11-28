@@ -266,7 +266,8 @@ def test_smoke_real_corpus_missing_fails_honestly(tmp_path: Path) -> None:
 
 
 def test_default_still_refuses_full_training() -> None:
+    """Default invocation must still refuse — training needs --train."""
     proc = _run_cli()
     assert proc.returncode == 1
-    assert "not implemented yet" in proc.stderr
-    assert "Phase 6" in proc.stderr
+    assert "refusing to run without an explicit mode" in proc.stderr
+    assert "--train" in proc.stderr

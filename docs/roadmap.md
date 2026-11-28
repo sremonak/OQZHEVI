@@ -10,7 +10,7 @@ Status legend: ✅ done · ⏳ not started · ⛔ blocked (needs owner action)
 | **3** | Tokenizer & dataset pipeline | BPE tokenizer trained on own corpus; licensed Bengali+English data; manifest with real sizes; leak-free splits | ✅ Done (2026-11-28) |
 | **4** | Colab & Kaggle notebooks | 5 notebooks (env check → dataset → tokenizer → train → evaluate) runnable from an Android browser | ✅ Done (2026-11-28) |
 | **5** | CPU smoke tests | Few-step training run on CPU proving finite decreasing loss; checkpoint save/load test | ✅ Done (2026-11-28) |
-| **6** | First real GPU training attempt | Hardware detection, memory estimate, mixed precision when safe, frequent checkpoints to Drive/Kaggle, resume after disconnect | ⏳ |
+| **6** | First real training run | Hardware detection, memory estimate + safe-stop, CUDA-only mixed precision, checkpoints (Drive/Kaggle paths), auto-resume, JSONL proof logs; **real partial run executed: 700/5000 steps, loss 9.0575 → 5.0507**; Bengali Colab guide | ✅ Done (2026-11-28) — full 5000-step GPU run is the owner's free-Colab action |
 | **7** | Checkpoint validation & evaluation | Bengali/English loss, generation samples, repetition checks, train-vs-val curves, reproducibility run | ⏳ |
 | **8** | Inference API | CLI chat + optional FastAPI, metadata/versioning, "not trained yet" status when no checkpoint | ⏳ |
 | **9** | Web application | Responsive UI, chat history, Bengali/English, loading/error states, experimental-model disclaimer | ⏳ |

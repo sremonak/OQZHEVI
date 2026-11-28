@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import math
 import time
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -124,12 +125,21 @@ def train_loop(
     eval_batches: int = 4,
     resume_from: Optional[Path] = None,
     data_label: str = "unspecified",
+    precision: str = "fp32",
+    max_seconds: Optional[float] = None,
+    ckpt_dir: Optional[Path] = None,
+    ckpt_keep_last: int = 3,
     announce=print,
 ) -> Dict[str, Any]:
     """Train `model` for `max_steps` optimizer steps on `tokens`.
 
     Returns a result dict whose fields are measured from this run only.
-    Raises if any logged loss is non-finite.
+    Raises if any logged loss is non-finite (fp32) or if mixed precision
+    is requested on CPU (never allowed).
+
+    New in Phase 6: `precision` (fp32|fp16|bf16, CUDA only), `max_seconds`
+    (safe session guard -> stop_reason "max_seconds"), `ckpt_dir`
+    (checkpoint_latest.pt + checkpoint_step{N}.pt with keep-last pruning).
     """
     # --- resolve settings (explicit args override config) -------------
     sched = train_cfg.schedule
@@ -150,12 +160,24 @@ def train_loop(
 
     if max_steps <= 0 or micro_batch <= 0 or grad_accum <= 0:
         raise ValueError("max_steps, micro_batch, grad_accum must all be > 0")
+    if precision not in {"fp32", "fp16", "bf16"}:
+        raise ValueError(f"unknown precision {precision!r}")
+    if precision != "fp32" and str(device) == "cpu":
+        raise ValueError(
+            "mixed precision requires CUDA — CPU runs must use fp32 "
+            "(config: precision.training is never forced on CPU)"
+        )
+    if ckpt_dir is not None and ckpt_path is not None:
+        raise ValueError("pass either ckpt_dir or ckpt_path, not both")
 
     # --- resume (Phase 5 supports resuming the loop itself) -----------
     start_step = 0
     opt_state = None
     if resume_from is not None:
-        model, _, payload = OQZHEVIModel.load_checkpoint(resume_from)
+        resume_path = Path(resume_from)
+        if not resume_path.is_file():
+            raise FileNotFoundError(f"checkpoint not found: {resume_path}")
+        model, _, payload = OQZHEVIModel.load_checkpoint(resume_path)
         meta = payload.get("metadata", {})
         opt_state = meta.get("optimizer_state")
         start_step = int(meta.get("step", 0))
@@ -179,6 +201,45 @@ def train_loop(
     # of the main draw sequence more than necessary.
     gen = torch.Generator().manual_seed(seed + start_step)
     eval_gen = torch.Generator().manual_seed(seed + 10_000)
+
+    # --- mixed precision (CUDA only; caller already refused CPU MP) ----
+    use_autocast = precision in {"fp16", "bf16"}
+    autocast_dtype = torch.float16 if precision == "fp16" else torch.bfloat16
+    scaler = None
+    if precision == "fp16":
+        try:
+            scaler = torch.amp.GradScaler("cuda", enabled=True)
+        except (AttributeError, TypeError):  # older torch
+            scaler = torch.cuda.amp.GradScaler(enabled=True)
+    amp_skips = 0
+    stop_reason = "max_steps_reached"
+
+    def _save(path: Path, step: int, train_loss: float) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        model.save_checkpoint(
+            path,
+            step=step,
+            optimizer_state=optimizer.state_dict(),
+            train_loss=train_loss,
+            data_label=data_label,
+            precision=precision,
+        )
+
+    def _save_all(step: int, train_loss: float) -> None:
+        if ckpt_dir is not None:
+            ckpt_dir.mkdir(parents=True, exist_ok=True)
+            _save(ckpt_dir / "checkpoint_latest.pt", step, train_loss)
+            step_file = ckpt_dir / f"checkpoint_step{step}.pt"
+            _save(step_file, step, train_loss)
+            # keep only the newest N step files (latest.pt always kept)
+            step_files = sorted(
+                ckpt_dir.glob("checkpoint_step*.pt"),
+                key=lambda p: int(p.stem.replace("checkpoint_step", "")),
+            )
+            for old in step_files[:-max(1, ckpt_keep_last)]:
+                old.unlink(missing_ok=True)
+        elif ckpt_path is not None:
+            _save(Path(ckpt_path), step, train_loss)
 
     log_f = None
     if log_path is not None:
@@ -205,6 +266,9 @@ def train_loop(
         "block_size": block_size,
         "base_lr": base_lr,
         "warmup_steps": warmup_steps,
+        "precision": precision,
+        "max_seconds": max_seconds,
+        "ckpt_dir": str(ckpt_dir) if ckpt_dir else None,
         "model_parameters": n_params,
         "tokens_available": int(tokens.numel()),
         "resumed_from": str(resume_from) if resume_from else None,
@@ -223,14 +287,36 @@ def train_loop(
 
         optimizer.zero_grad(set_to_none=True)
         accum_loss = 0.0
+        amp_ctx = (
+            torch.autocast(device_type="cuda", dtype=autocast_dtype)
+            if use_autocast else nullcontext()
+        )
         for _ in range(grad_accum):
             x, y = sample_batch(tokens, block_size, micro_batch, device, generator=gen)
-            _, loss = model(x, y)
+            with amp_ctx:
+                _, loss = model(x, y)
             if not torch.isfinite(loss):
-                raise RuntimeError(f"non-finite loss at step {step}: {loss.item()}")
-            (loss / grad_accum).backward()
-            accum_loss += loss.item() / grad_accum
-        optimizer.step()
+                if precision == "fp32":
+                    raise RuntimeError(f"non-finite loss at step {step}: {loss.item()}")
+                # fp16: GradScaler skips the step; counted and reported honestly.
+            scaled = (loss / grad_accum)
+            if scaler is not None:
+                scaler.scale(scaled).backward()
+            else:
+                scaled.backward()
+            accum_loss += float(loss.item() / grad_accum)
+        if not math.isfinite(accum_loss) and precision == "fp32":
+            raise RuntimeError(f"non-finite accumulated loss at step {step}")
+        # fp16: a non-finite value may appear when the scaler skips a step;
+        # it is logged as-is so all_finite honestly reflects reality.
+        old_scale = scaler.get_scale() if scaler is not None else None
+        if scaler is not None:
+            scaler.step(optimizer)
+            scaler.update()
+            if scaler.get_scale() < old_scale:
+                amp_skips += 1  # scaler detected inf/nan and skipped this step
+        else:
+            optimizer.step()
 
         losses.append(accum_loss)
         if first_loss is None:
@@ -261,30 +347,27 @@ def train_loop(
         _log(record)
 
         # --- checkpointing --------------------------------------------
-        if ckpt_path is not None and save_every > 0 and (step + 1) % save_every == 0:
-            ckpt_path = Path(ckpt_path)
-            model.save_checkpoint(
-                ckpt_path,
-                step=step + 1,
-                optimizer_state=optimizer.state_dict(),
-                train_loss=accum_loss,
-                data_label=data_label,
-            )
-            record["checkpoint"] = str(ckpt_path)
+        if save_every > 0 and (step + 1) % save_every == 0:
+            _save_all(step + 1, accum_loss)
+            record["checkpoint"] = str(ckpt_dir or ckpt_path)
             announce(f"step {step + 1}: loss {accum_loss:.4f} "
                      + (f"eval {last_eval:.4f} " if last_eval is not None else "")
                      + f"-> checkpoint saved")
 
-    # final checkpoint
-    if ckpt_path is not None:
-        ckpt_path = Path(ckpt_path)
-        model.save_checkpoint(
-            ckpt_path,
-            step=start_step + max_steps,
-            optimizer_state=optimizer.state_dict(),
-            train_loss=last_loss,
-            data_label=data_label,
-        )
+        # --- session guard (Colab/Kaggle disconnects, quotas) ----------
+        if max_seconds is not None and (time.time() - t0) >= max_seconds:
+            stop_reason = "max_seconds"
+            announce(f"stopping safely at step {step + 1}: "
+                     f"time budget {max_seconds}s reached (checkpoint will be saved)")
+            break
+
+    # final checkpoint (always: latest.pt when ckpt_dir given, else ckpt_path)
+    if ckpt_dir is not None or ckpt_path is not None:
+        if stop_reason == "max_steps_reached":
+            final_step = start_step + max_steps
+        else:  # stopped early by max_seconds guard
+            final_step = step + 1
+        _save_all(final_step, last_loss if last_loss is not None else float("nan"))
 
     if log_f is not None:
         _log({
@@ -293,16 +376,18 @@ def train_loop(
             "first_loss": first_loss,
             "final_loss": last_loss,
             "final_eval_loss": last_eval,
-            "final_lr": lr_at(start_step + max_steps - 1, base_lr, warmup_steps,
+            "final_lr": lr_at(step, base_lr, warmup_steps,
                               max_steps + start_step, min_lr_ratio),
             "elapsed_s": round(time.time() - t0, 3),
-            "checkpoint": str(ckpt_path) if ckpt_path else None,
+            "stop_reason": stop_reason,
+            "amp_skips": amp_skips,
+            "checkpoint": str(ckpt_dir or ckpt_path) if (ckpt_dir or ckpt_path) else None,
         })
         log_f.close()
 
     assert first_loss is not None and last_loss is not None
     return {
-        "steps": max_steps,
+        "steps": step + 1,  # actual optimizer steps in THIS run (early-stop safe)
         # NOTE: on resume this is the RELOADED model, not the object passed
         # in — callers must use this reference for any post-run comparison.
         "model": model,
@@ -313,7 +398,11 @@ def train_loop(
         "all_finite": bool(all(math.isfinite(v) for v in losses)),
         "elapsed_s": round(time.time() - t0, 3),
         "log_path": str(log_path) if log_path else None,
-        "ckpt_path": str(ckpt_path) if ckpt_path else None,
+        "ckpt_path": str(ckpt_dir / "checkpoint_latest.pt") if ckpt_dir else (
+            str(ckpt_path) if ckpt_path else None),
+        "stop_reason": stop_reason,
+        "amp_skips": amp_skips,
+        "precision": precision,
         "data_label": data_label,
         "resumed_from": str(resume_from) if resume_from else None,
     }
