@@ -52,6 +52,16 @@ Tiny corpus (79 docs, Bengali 1.61 %) · 5.3 M params → expect
 hallucination/incoherence · 256-token window · no instruction tuning,
 no safety filter · free-tier only. **Never use outputs as facts.**
 
+## Hosting note (2026-11-28)
+
+Hugging Face requires a **PRO (paid)** subscription to host Docker or
+Gradio Spaces on free cpu-basic (API returns `402 Payment Required`);
+only Static Spaces remain free. This kit therefore **is not deployed by
+default** — the project uses **no paid resources, ever**. The files
+stay ready for a PRO-enabled deployment; the free chat path is the
+Colab tunnel (`docs/DEPLOY_BN.md` Path A) and the free model file
+lives in a Model repo (Path B, part 1).
+
 ## License
 
 Code: [MIT](https://github.com/sremonak/OQZHEVI/blob/main/LICENSE).
